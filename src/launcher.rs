@@ -585,6 +585,8 @@ fn auto_deps(iid: &str, root: &Path, prog: &dyn Fn(&str, f64)) {
 
 fn run(iid: &str, real_iid: &str, inst_root: &Path, settings: &Map<String, Value>, meta: &Path, quick: Option<(String, String)>) -> Res<()> {
     let prog = |msg: &str, frac: f64| { let m = msg.to_string(); update(iid, |s| { s["message"] = json!(m); s["progress"] = json!((frac * 1000.0).round() / 1000.0); }); };
+    // "Back up worlds before each launch" (instance settings): only when the worlds changed since the last backup
+    let backup_note = if iid == real_iid { prog("Checking world backups", 0.004); crate::safety::auto_instance(real_iid) } else { None };
     if iid == real_iid && crate::servers::auto_deps() { auto_deps(iid, inst_root, &prog); }   // an extra run starts beside a game that is already set up
     let inst = Instance::open(inst_root);
     let icfg = inst.state["settings"].as_object().cloned().unwrap_or_default();
@@ -612,6 +614,7 @@ fn run(iid: &str, real_iid: &str, inst_root: &Path, settings: &Map<String, Value
     let logf = std::fs::OpenOptions::new().append(true).open(&log_path).map_err(|e| e.to_string())?;
     let java_args = format!("-Xmx{mem}M -Xms256M {extra}");
     let vars = hook_vars(&inst, inst_root, &java, java_args.trim());
+    if let Some(m) = &backup_note { note(&log_path, m); }
     for problem in crate::syncing::pull(inst_root, settings) { note(&log_path, &problem); }
     if let Some(h) = hook(settings, "hook_pre") {
         prog("Running the pre-launch command", 0.97);

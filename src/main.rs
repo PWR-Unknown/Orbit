@@ -9,6 +9,7 @@ mod deps;
 mod diagnose;
 mod discord;
 mod dialogs;
+mod extras;
 mod gamedata;
 mod icons;
 mod importers;
@@ -16,6 +17,7 @@ mod launcher;
 mod meta;
 mod mods;
 mod optimization;
+mod safety;
 mod servers;
 mod store;
 mod syncing;
@@ -79,7 +81,7 @@ fn handle(mut req: tiny_http::Request, token: &str) {
     let q = query(qs);
 
     if method == "GET" && path == "/" {
-        let html = index_html().replace("__TOKEN__", token);
+        let html = index_html().replace("__TOKEN__", token).replace("__LAUNCH__", LAUNCH.get().map(|s| s.as_str()).unwrap_or(""));
         return respond(req, 200, html.into_bytes(), "text/html; charset=utf-8");
     }
 
@@ -130,6 +132,43 @@ fn handle(mut req: tiny_http::Request, token: &str) {
 
 static SHUTTING: AtomicBool = AtomicBool::new(false);
 
+/// `orbit --launch <instance id>` (what the desktop shortcuts run): the instance to start once Orbit is up.
+static LAUNCH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Running Orbit tells later `orbit --launch` runs where to find it: port + token, readable only by this user.
+fn session_path() -> std::path::PathBuf { store::data_home().join("orbit-session.json") }
+
+fn write_session(port: u16, token: &str) {
+    let _ = std::fs::create_dir_all(store::data_home());
+    let p = session_path();
+    if std::fs::write(&p, serde_json::json!({"port": port, "token": token, "pid": std::process::id()}).to_string()).is_ok() {
+        #[cfg(unix)]
+        { use std::os::unix::fs::PermissionsExt; let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)); }
+    }
+}
+
+fn clear_session() {
+    let p = session_path();
+    if std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).and_then(|v| v["pid"].as_u64()) == Some(std::process::id() as u64) { let _ = std::fs::remove_file(p); }
+}
+
+/// If Orbit is already open, ask it to start the instance and report whether that worked (Ok(true) = handled, no new window).
+fn hand_off_launch(id: &str) -> Result<bool, String> {
+    let Some(v) = std::fs::read_to_string(session_path()).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { return Ok(false) };
+    let (Some(port), Some(tok)) = (v["port"].as_u64(), v["token"].as_str()) else { return Ok(false) };
+    let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(5)).build();
+    let base = format!("http://127.0.0.1:{port}");
+    if agent.get(&format!("{base}/api/ping")).set("X-Token", tok).call().is_err() { return Ok(false); }     // stale file: Orbit isn't there any more
+    match agent.post(&format!("{base}/api/instances/{id}/play")).set("X-Token", tok).send_json(serde_json::json!({})) {
+        Ok(_) => Ok(true),
+        Err(ureq::Error::Status(_, r)) => {
+            let msg = r.into_json::<serde_json::Value>().ok().and_then(|j| j["error"].as_str().map(String::from)).unwrap_or_default();
+            if msg.contains("already running") { Ok(true) } else { Err(msg) }
+        }
+        Err(_) => Ok(false),
+    }
+}
+
 /// Anything Orbit started that is still running: games (or installs) and servers.
 #[cfg_attr(not(feature = "gui"), allow(dead_code))]
 fn app_busy() -> bool {
@@ -147,6 +186,8 @@ fn begin_quit() {
         let _ = b.join();
         std::thread::sleep(std::time::Duration::from_millis(1500));   // lets the launcher record the play time
         log_line("closed after a clean shutdown");
+        clear_session();
+        api::run_staged_update();
         std::process::exit(0);
     });
 }
@@ -185,6 +226,15 @@ fn main() {
     if args.get(1).map(|a| a == "--diagnose").unwrap_or(false) {
         match args.get(2) { Some(p) => std::process::exit(api::cli_diagnose(p)), None => { eprintln!("usage: orbit --diagnose <instance-or-server-folder>"); std::process::exit(2); } }
     }
+    if let Some(i) = args.iter().position(|a| a == "--launch") {
+        let id = args.get(i + 1).cloned().unwrap_or_default();
+        if !store::valid_id(&id) { fatal("Orbit was asked to launch an instance, but the shortcut has no valid instance id."); return; }
+        match hand_off_launch(&id) {
+            Ok(true) => return,                                    // the running Orbit is starting it
+            Ok(false) => { let _ = LAUNCH.set(id); }               // nothing running: open Orbit and start it
+            Err(e) => { fatal(&format!("Couldn't start the instance: {e}")); return; }
+        }
+    }
     // Panics in request handlers are caught per request (see `handle`); this only records them.
     std::panic::set_hook(Box::new(|info| log_line(&format!("panic: {info}"))));
     match std::panic::catch_unwind(run) {
@@ -217,6 +267,10 @@ fn run() -> Result<(), String> {
     let port = server.server_addr().to_ip().map(|a| a.port()).unwrap_or(0);
     servers::start_scheduler();
     discord::start();
+    write_session(port, &token);
+    if let Some(id) = LAUNCH.get().cloned() {
+        std::thread::spawn(move || { if let Err(e) = api::launch_instance(&id) { log_line(&format!("--launch {id}: {e}")); } });
+    }
     let t = token.clone();
     std::thread::spawn(move || {
         for req in server.incoming_requests() {
@@ -230,6 +284,7 @@ fn run() -> Result<(), String> {
 
 #[cfg(not(feature = "gui"))]
 fn run_window(url: String) -> Result<(), String> {
+    std::thread::spawn(|| { let _ = index_html(); });   // unpack the page now, so the first request is instant
     // Headless: print the address (the page needs the token in its HTML, which the server adds itself).
     eprintln!("Orbit is serving on {url} (headless build). Press Ctrl+C to stop.");
     loop { std::thread::sleep(std::time::Duration::from_secs(3600)); }
@@ -292,15 +347,17 @@ fn run_window(url: String) -> Result<(), String> {
     let event_loop = EventLoopBuilder::<Ui>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
+    let title = LAUNCH.get().and_then(|id| store::load_inst(id).ok()).and_then(|i| i.state["name"].as_str().map(|n| format!("Orbit - {n}"))).unwrap_or_else(|| "Orbit".to_string());
     let wb = WindowBuilder::new()
-        .with_title("Orbit")
+        .with_title(title)
         .with_inner_size(LogicalSize::new(1440.0, 920.0))
         .with_min_inner_size(LogicalSize::new(1120.0, 720.0));
     #[cfg(windows)]
     let wb = wb.with_decorations(false);
     let window = wb.build(&event_loop).map_err(|e| format!("Orbit couldn't create its window: {e}"))?;
 
-    let builder = WebViewBuilder::new().with_url(url)
+    // Dark until the page paints (the default is white, which flashes at start-up); matches the default OLED theme.
+    let builder = WebViewBuilder::new().with_url(url).with_background_color((0, 0, 0, 255))
         .with_ipc_handler(move |req| { let _ = proxy.send_event(Ui::Call(req.body().clone())); });
     #[cfg(windows)]
     let builder = builder.with_initialization_script(WINDOW_API);
@@ -318,6 +375,7 @@ fn run_window(url: String) -> Result<(), String> {
         *flow = ControlFlow::Wait;
         match event {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => request_close(&webview, flow),
+            Event::LoopDestroyed => { clear_session(); api::run_staged_update(); }
             Event::UserEvent(Ui::Call(msg)) => {
                 let v: serde_json::Value = serde_json::from_str(&msg).unwrap_or_default();
                 let reply = match v["m"].as_str().unwrap_or("") {

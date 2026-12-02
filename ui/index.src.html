@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="oled"><head><meta charset="utf-8"><title>Orbit</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 /* ---- themes (modelled on the Modrinth app: Dark, Light, OLED) ---- */
 :root,html[data-theme=oled]{--bg:#000;--bar:#000;--card:#16181c;--card2:#1d1f23;--line:#26292f;--input:#16181c;--btn:#26292f;--btnh:#30333a;--chip:#26292f;--text:#b0bac5;--head:#ecf9fb;--mut:#96a2b0;--accent:#1bd96a;--on:#000;--tint:rgba(27,217,106,.15);--shadow:rgba(0,0,0,.7)}
 html[data-theme=blackout]{--bg:#000;--bar:#000;--card:#000;--card2:#000;--line:#26282d;--input:#000;--btn:#000;--btnh:#101114;--chip:#000;--text:#b0bac5;--head:#ecf9fb;--mut:#8b96a3;--green:#fff;--greenh:#e6e6e6;--accent:#fff;--on:#000;--onacc:#000;--tint:rgba(255,255,255,.09);--shadow:rgba(0,0,0,1)}
@@ -26,7 +27,31 @@ html[data-theme=halloween-dark]{--bg:#120a1c;--bar:#150c21;--card:#1e1230;--card
 html[data-theme=glitch]{--bg:#05060a;--bar:#07080d;--card:#0c0e16;--card2:#11141e;--line:#1f2533;--input:#090b12;--btn:#161a26;--btnh:#202636;--chip:#161a26;--text:#b8c4d0;--head:#f2fbff;--mut:#8593a3;--green:#00e5ff;--greenh:#5cf0ff;--accent:#00e5ff;--on:#001014;--tint:rgba(0,229,255,.15);--shadow:rgba(0,0,0,.7)}
 html[data-theme=synthwave]{--bg:#140a2b;--bar:#170c30;--card:#1f1140;--card2:#281650;--line:#4a2a7a;--input:#190d36;--btn:#33195f;--btnh:#432276;--chip:#33195f;--text:#d9c8f5;--head:#fff;--mut:#a898d0;--green:#ff2fb8;--greenh:#ff61cc;--accent:#ff5fd2;--on:#14061f;--tint:rgba(255,95,210,.16);--shadow:rgba(0,0,0,.6)}
 html[data-theme=aurora]{--bg:#07131a;--bar:#081720;--card:#0e2230;--card2:#132b3b;--line:#1f4256;--input:#0a1b26;--btn:#173448;--btnh:#1f4560;--chip:#173448;--text:#c3d8e0;--head:#f0fffb;--mut:#8fb0bd;--green:#2fe0a8;--greenh:#5ef2c1;--accent:#5ef2c1;--on:#02130e;--tint:rgba(94,242,193,.15);--shadow:rgba(0,0,0,.55)}
+/* ---- more themes: dark, light and two animated ones (a theme whose name ends in "light" is treated as a light theme everywhere) ---- */
+html[data-theme=tokyo-night]{--bg:#16161e;--bar:#13131a;--card:#1a1b26;--card2:#24283b;--line:#3b4261;--input:#12121a;--btn:#2f334d;--btnh:#3d4266;--chip:#2f334d;--text:#b4bce0;--head:#e6ebff;--mut:#98a1c8;--green:#7aa2f7;--greenh:#92b3f8;--accent:#9ab8fa;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(122,162,247,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=nord]{--bg:#2e3440;--bar:#2a2f3a;--card:#3b4252;--card2:#434c5e;--line:#4c566a;--input:#333a47;--btn:#434c5e;--btnh:#4f5a70;--chip:#434c5e;--text:#d8dee9;--head:#eceff4;--mut:#aab5c8;--green:#88c0d0;--greenh:#9dcbd8;--accent:#a3d2df;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(136,192,208,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=dracula]{--bg:#21222c;--bar:#1c1d26;--card:#282a36;--card2:#303245;--line:#44475a;--input:#1d1e28;--btn:#3a3d52;--btnh:#474b66;--chip:#3a3d52;--text:#d6d8e6;--head:#f8f8f2;--mut:#a9adc8;--green:#bd93f9;--greenh:#c9a6fa;--accent:#cdaefc;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(189,147,249,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=gruvbox]{--bg:#1d2021;--bar:#191b1c;--card:#282828;--card2:#32302f;--line:#504945;--input:#232526;--btn:#3c3836;--btnh:#504945;--chip:#3c3836;--text:#d5c4a1;--head:#fbf1c7;--mut:#b3a58d;--green:#fabd2f;--greenh:#fbc954;--accent:#fcd06a;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(250,189,47,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=solarized-dark]{--bg:#00212b;--bar:#001d26;--card:#073642;--card2:#0c4452;--line:#1c5563;--input:#00252f;--btn:#0f4655;--btnh:#17596b;--chip:#0f4655;--text:#b4c3c4;--head:#eee8d5;--mut:#93a8a9;--green:#2aa198;--greenh:#50b2ab;--accent:#3fc9bd;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(42,161,152,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=rose-pine]{--bg:#191724;--bar:#15131f;--card:#1f1d2e;--card2:#26233a;--line:#403d52;--input:#1a1827;--btn:#2a273f;--btnh:#393552;--chip:#2a273f;--text:#d6d2f0;--head:#f4efff;--mut:#a39fc0;--green:#ebbcba;--greenh:#efc8c6;--accent:#f2cfcd;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(235,188,186,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=forest]{--bg:#0f140d;--bar:#0c110a;--card:#1a2316;--card2:#222d1c;--line:#3a4a2c;--input:#131a10;--btn:#2b3a22;--btnh:#374a2c;--chip:#2b3a22;--text:#cbd6c0;--head:#f3f9e8;--mut:#9bab8c;--green:#a3d95b;--greenh:#b4e079;--accent:#bce87d;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(163,217,91,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=mocha]{--bg:#17110d;--bar:#140e0b;--card:#231a14;--card2:#2c211a;--line:#46362b;--input:#1b140f;--btn:#3a2c22;--btnh:#4a392d;--chip:#3a2c22;--text:#d9c8b8;--head:#fff3e6;--mut:#ad9a88;--green:#e0a96d;--greenh:#e6b887;--accent:#ebbd89;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(224,169,109,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=crimson]{--bg:#0f0809;--bar:#0c0607;--card:#1c1012;--card2:#251518;--line:#43242a;--input:#150b0d;--btn:#33191e;--btnh:#452228;--chip:#33191e;--text:#d9c3c6;--head:#fff0f1;--mut:#ad8f94;--green:#ff4d63;--greenh:#ff6d7f;--accent:#ff7a8a;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(255,77,99,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=sunset]{--bg:#1a0e1f;--bar:#170b1b;--card:#251429;--card2:#301a35;--line:#4d2a4f;--input:#1e1023;--btn:#3d2142;--btnh:#4f2b56;--chip:#3d2142;--text:#e6cfd8;--head:#fff1ea;--mut:#bb9aac;--green:#ff7a59;--greenh:#ff9277;--accent:#ff9a7e;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(255,122,89,0.17);--shadow:rgba(0,0,0,.55)}
+html[data-theme=solarized-light]{--bg:#fdf6e3;--bar:#fbf1d9;--card:#fffbf0;--card2:#f5ecd3;--line:#e3d9bb;--input:#fffdf5;--btn:#eee8d5;--btnh:#e3dcc2;--chip:#eee8d5;--text:#3d545b;--head:#073642;--mut:#52676d;--green:#2aa198;--greenh:#50b2ab;--accent:#0f766e;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(42,161,152,0.13);--shadow:rgba(40,30,20,.18)}
+html[data-theme=sakura-light]{--bg:#fdf2f5;--bar:#fff8fa;--card:#ffffff;--card2:#fbe9ef;--line:#f0cfda;--input:#ffffff;--btn:#f7dfe7;--btnh:#f0cdd9;--chip:#f7dfe7;--text:#5a3b47;--head:#2b1019;--mut:#7a5766;--green:#f06292;--greenh:#f37ea6;--accent:#b8265a;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(240,98,146,0.13);--shadow:rgba(40,30,20,.18)}
+html[data-theme=mint-light]{--bg:#eefaf5;--bar:#f7fffc;--card:#ffffff;--card2:#e1f5ec;--line:#c5e5d6;--input:#ffffff;--btn:#d9f0e5;--btnh:#c6e6d7;--chip:#d9f0e5;--text:#2f4f43;--head:#0c2a1f;--mut:#4f6f62;--green:#1fbf9f;--greenh:#47cbb0;--accent:#0a7a66;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(31,191,159,0.13);--shadow:rgba(40,30,20,.18)}
+html[data-theme=sepia-light]{--bg:#f4ecd8;--bar:#faf4e4;--card:#fbf6e9;--card2:#efe5cc;--line:#dccfae;--input:#fffaf0;--btn:#e9dec3;--btnh:#ddd0af;--chip:#e9dec3;--text:#4b3b2a;--head:#2a1d10;--mut:#6d5a44;--green:#c4812f;--greenh:#cf9854;--accent:#8a4f12;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(196,129,47,0.13);--shadow:rgba(40,30,20,.18)}
+html[data-theme=lavender-light]{--bg:#f5f2fd;--bar:#faf8ff;--card:#ffffff;--card2:#ece7fa;--line:#d9d0f2;--input:#ffffff;--btn:#e6dff8;--btnh:#d6ccf2;--chip:#e6dff8;--text:#3d3558;--head:#1c1235;--mut:#5f5880;--green:#9b80f5;--greenh:#ad97f7;--accent:#5a37c8;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(155,128,245,0.13);--shadow:rgba(40,30,20,.18)}
+html[data-theme=space]{--bg:#050816;--bar:#070a1c;--card:#0d1226;--card2:#131a35;--line:#232c55;--input:#090d20;--btn:#182046;--btnh:#222d62;--chip:#182046;--text:#c3cbe8;--head:#f2f5ff;--mut:#93a0cc;--green:#7c9cff;--greenh:#94aeff;--accent:#9db4ff;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(124,156,255,.17);--shadow:rgba(0,0,0,.6)}
+html[data-theme=ocean]{--bg:#031722;--bar:#04202e;--card:#0a2a3b;--card2:#0f3549;--line:#1a4d66;--input:#062030;--btn:#124259;--btnh:#195873;--chip:#124259;--text:#bfdbe8;--head:#effbff;--mut:#8bb4c7;--green:#29b6f6;--greenh:#50c3f8;--accent:#5fcbf8;--on:#0b0d10;--onacc:#0b0d10;--tint:rgba(41,182,246,.17);--shadow:rgba(0,0,0,.6)}
 html[data-theme$=light][data-contrast=high]{--bg:#fff;--card2:#fff;--text:#000;--head:#000;--mut:#1c1f24;--line:#4a4f58;--btn:#dfe2e6;--btnh:#cdd1d6;--chip:#dfe2e6}
+/* high contrast keeps the tinted page of the pastel light themes (text and borders still go to maximum contrast) */
+html[data-theme=solarized-light][data-contrast=high]{--bg:#fdf6e3}
+html[data-theme=sakura-light][data-contrast=high]{--bg:#fdf2f5}
+html[data-theme=mint-light][data-contrast=high]{--bg:#eefaf5}
+html[data-theme=sepia-light][data-contrast=high]{--bg:#f4ecd8}
+html[data-theme=lavender-light][data-contrast=high]{--bg:#f5f2fd}
 html[data-theme=christmas-light]::before,html[data-theme=christmas-dark]::before,html[data-theme=halloween-light]::before,html[data-theme=halloween-dark]::before,html[data-theme=glitch]::before,html[data-theme=synthwave]::before,html[data-theme=aurora]::before,html[data-theme=christmas-light]::after,html[data-theme=christmas-dark]::after,html[data-theme=halloween-light]::after,html[data-theme=halloween-dark]::after,html[data-theme=glitch]::after,html[data-theme=synthwave]::after,html[data-theme=aurora]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2}
 /* christmas: falling snow (two layers) + a string of lights around the whole window, chasing clockwise */
 html[data-theme^=christmas]::before{opacity:.6;background-image:radial-gradient(2px 2px at 20px 30px,var(--snow),transparent),radial-gradient(2px 2px at 140px 70px,var(--snow),transparent),radial-gradient(3px 3px at 90px 140px,var(--snow),transparent),radial-gradient(1.5px 1.5px at 200px 20px,var(--snow),transparent);background-size:240px 200px;animation:xsnow 14s linear infinite}
@@ -64,6 +89,19 @@ html[data-theme=aurora]::before{opacity:.4;background:radial-gradient(ellipse 50
 html[data-theme=aurora]::after{inset:0 0 35% 0;opacity:.22;background:repeating-linear-gradient(100deg,transparent 0 70px,color-mix(in srgb,var(--green) 55%,transparent) 110px,transparent 150px,rgba(74,168,255,.45) 200px,transparent 250px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent);transform-origin:50% 0;animation:xcurt 18s ease-in-out infinite alternate}
 @keyframes xaur{to{background-position:100% 0;opacity:.22}}
 @keyframes xcurt{0%{background-position:0 0;transform:skewX(-6deg) scaleY(1)}50%{transform:skewX(5deg) scaleY(1.12);opacity:.3}100%{background-position:260px 0;transform:skewX(-3deg) scaleY(.95)}}
+/* space: twinkling stars in two layers, a faint drifting nebula and now and then a shooting star */
+html[data-theme=space]::before,html[data-theme=space]::after,html[data-theme=ocean]::before,html[data-theme=ocean]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2}
+html[data-theme=space]::before{background-image:radial-gradient(1.4px 1.4px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 110px 90px,#cfe0ff,transparent),radial-gradient(1.8px 1.8px at 170px 20px,#fff,transparent),radial-gradient(1px 1px at 70px 150px,#fff,transparent),radial-gradient(1.2px 1.2px at 230px 120px,#ffd9f5,transparent);background-size:260px 200px;animation:xtwk 5s ease-in-out infinite alternate}
+html[data-theme=space] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.6;background-image:radial-gradient(1.2px 1.2px at 60px 70px,#fff,transparent),radial-gradient(1px 1px at 190px 30px,#bcd2ff,transparent),radial-gradient(1.6px 1.6px at 140px 170px,#fff,transparent),radial-gradient(1px 1px at 280px 110px,#fff,transparent);background-size:320px 240px;animation:xtwk 7s ease-in-out -3s infinite alternate}
+html[data-theme=space] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 55% 40% at 12% 88%,rgba(124,92,255,.2),transparent),radial-gradient(ellipse 45% 35% at 88% 8%,rgba(255,95,190,.13),transparent);animation:xneb 40s ease-in-out infinite alternate}
+html[data-theme=space]::after{inset:auto;top:0;left:0;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:xshoot 11s linear infinite}
+@keyframes xneb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(-2%,1.5%)}}
+@keyframes xshoot{0%,86%{opacity:0;transform:translate(75vw,6vh) rotate(-32deg)}87%{opacity:1}100%{opacity:0;transform:translate(18vw,46vh) rotate(-32deg)}}
+/* ocean: swaying light rays from above and slowly rising bubbles */
+html[data-theme=ocean]::before{inset:0 -15% 30% -15%;opacity:.28;background:repeating-linear-gradient(100deg,transparent 0 60px,rgba(120,215,255,.55) 100px,transparent 150px,rgba(70,160,255,.4) 210px,transparent 270px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent);transform-origin:50% 0;animation:xsway 14s ease-in-out infinite alternate}
+html[data-theme=ocean]::after{opacity:.75;background-image:radial-gradient(3px 3px at 40px 200px,rgba(200,240,255,.7),transparent),radial-gradient(2px 2px at 120px 90px,rgba(200,240,255,.6),transparent),radial-gradient(4px 4px at 200px 150px,rgba(200,240,255,.5),transparent),radial-gradient(2px 2px at 250px 30px,rgba(200,240,255,.6),transparent);background-size:280px 240px;animation:xbub 18s linear infinite}
+@keyframes xsway{0%{transform:skewX(-6deg);opacity:.18}100%{transform:skewX(6deg);opacity:.34}}
+@keyframes xbub{to{background-position:0 -240px}}
 /* animation toggle (Settings > Appearance) turns every theme animation off */
 html[data-anim=off]::before,html[data-anim=off]::after,html[data-anim=off] body::before,html[data-anim=off] h1,html[data-anim=off] h2,html[data-anim=off] h3,html[data-anim=off] .snav button.on,html[data-anim=off] .wm,html[data-anim=off] .inst:hover,html[data-anim=off] .scard:hover,html[data-anim=off] #main{animation:none!important}
 html[data-paused] #fx{display:none!important}
@@ -105,7 +143,7 @@ svg.i.sm{width:18px;height:18px}
 .ar{width:34px;height:34px;border-radius:50%;border:0;background:var(--btn);color:var(--text);cursor:pointer;display:grid;place-items:center}.ar:hover:not([disabled]){background:var(--btnh)}.ar[disabled]{opacity:.35;cursor:default}
 .ptitle{display:flex;align-items:center;gap:9px;color:var(--head);font-weight:600;margin-left:9px}
 .pill{margin-left:auto;display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:9999px;padding:6px 16px;font-size:15px;color:var(--text)}
-.updb{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:9px;background:color-mix(in srgb,var(--green) 12%,transparent);border:1px solid var(--green);color:var(--green);border-radius:11px;padding:6px 16px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}.updb:hover{background:color-mix(in srgb,var(--green) 22%,transparent)}.updb[disabled]{opacity:.6;cursor:default}#dlm+.updb{margin-left:9px}.updb+.pill{margin-left:0}
+.updb{display:flex;align-items:center;gap:9px;margin-left:auto;margin-right:9px;background:var(--green);border:0;color:var(--onacc,#04130a);border-radius:11px;padding:10px 18px;font-weight:600;cursor:pointer;font-family:inherit}.updb:hover{background:var(--greenh)}.updb[disabled]{opacity:.6;cursor:default}#dlm+.updb{margin-left:9px}.updb+.pill{margin-left:0}
 .pill i{width:9px;height:9px;border-radius:50%;background:var(--mut)}
 /* layout */
 #body{flex:1;display:flex;min-height:0}
@@ -121,8 +159,8 @@ h1{color:var(--head);font-size:25px;margin:0 0 5px}h2{color:var(--head);font-siz
 /* controls */
 .btn{border:0;border-radius:11px;padding:10px 18px;background:var(--btn);color:var(--head);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap}
 .btn:hover{background:var(--btnh)}.btn.brand{background:var(--green);color:var(--onacc,#04130a)}.btn.brand:hover{background:var(--greenh)}
-.btn.out{background:transparent;border:1.5px solid var(--green);color:var(--accent);padding:8px 16px}.btn.out:hover{background:var(--tint)}
-.btn.danger{color:var(--red)}.btn[disabled]{opacity:.55;cursor:default}.btn.sm{padding:7px 14px;border-radius:9px}
+.btn.out{background:var(--btn);border:0;color:var(--head);padding:10px 18px}.btn.out:hover{background:var(--btnh)}
+.btn.danger{color:var(--red)}.btn[disabled]{opacity:.55;cursor:default}.btn.sm{padding:10px 18px;border-radius:11px}
 input[type=text],input[type=password],.dd-btn,select.sel{width:100%;background:var(--input);border:1px solid var(--line);border-radius:11px;padding:11px 16px;color:var(--head);outline:none}
 select.sel{width:auto;padding:10px 14px;cursor:pointer}
 input:focus,.dd-btn:focus,.dd.open .dd-btn,select.sel:focus{border-color:var(--green)}
@@ -196,7 +234,7 @@ input:focus,.dd-btn:focus,.dd.open .dd-btn,select.sel:focus{border-color:var(--g
 .tog{display:flex;align-items:center;gap:9px;color:var(--mut);font-size:14px;margin-top:9px;cursor:pointer}
 .smodal{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:1006px;max-width:96vw;height:686px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
 .shead{display:flex;align-items:center;justify-content:space-between;padding:21px 27px;border-bottom:1px solid var(--line)}.shead h2{font-size:27px;margin:0}
-.xb{width:41px;height:41px;border-radius:50%;border:0;background:var(--btn);color:var(--head);cursor:pointer;display:grid;place-items:center}.xb:hover{background:var(--btnh)}
+.xb{width:41px;height:41px;border-radius:11px;border:0;background:var(--btn);color:var(--head);cursor:pointer;display:grid;place-items:center}.xb:hover{background:var(--btnh)}
 .sbody{flex:1;display:flex;min-height:0}
 .wc{display:flex;align-self:stretch;margin-left:7px}.wc button{width:53px;border:0;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer}.wc button:hover{background:var(--btn)}.wc button.cl:hover{background:#e5484d;color:#fff}.wc svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6}
 .grip{position:fixed;z-index:60;background:transparent}.grip.l,.grip.r{top:8px;bottom:8px;width:7px;cursor:ew-resize}.grip.t,.grip.b{left:8px;right:8px;height:7px;cursor:ns-resize}.grip.l{left:0}.grip.r{right:0}.grip.t{top:0}.grip.b{bottom:0}
@@ -222,7 +260,7 @@ select.sel{background:var(--btn);color:var(--head);border:0;border-radius:11px;p
 .snav button:hover{background:var(--card)}.snav button.on{background:var(--tint);color:var(--accent);font-weight:700}
 .spane{flex:1;overflow-y:auto;padding:25px 32px}
 .spane h3{margin:0 0 5px;color:var(--head);font-size:21px}.spane .d{color:var(--mut);margin-bottom:18px}
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:25px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:25px}.themes .thh{grid-column:1/-1;margin:9px 0 -5px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.themes .thh:first-child{margin-top:0}
 .th{border:2px solid transparent;border-radius:16px;overflow:hidden;background:var(--card);cursor:pointer;padding:0;text-align:left}.th.on{border-color:var(--green)}
 .th .pv{height:133px;display:grid;place-items:center}.th .pv div{width:76%;border-radius:9px;padding:16px;display:flex;gap:11px;align-items:center}
 .th .pv u{width:30px;height:30px;border-radius:9px;flex:none}.th .pv s{flex:1;display:flex;flex-direction:column;gap:7px;text-decoration:none}.th .pv s i{height:8px;border-radius:9px;display:block}
@@ -252,15 +290,23 @@ select.sel{background:var(--btn);color:var(--head);border:0;border-radius:11px;p
 .pop{max-height:62vh;overflow-y:auto}
 
 .sec{font-size:25px;margin:0 0 14px;display:flex;align-items:center;gap:9px}
-.ib{width:39px;height:39px;border-radius:11px;border:0;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;flex:none}.ib:hover{background:var(--btn);color:var(--head)}
+.ib{width:41px;height:41px;border-radius:11px;border:0;background:var(--btn);color:var(--head);cursor:pointer;display:grid;place-items:center;flex:none}.ib:hover{background:var(--btnh);color:var(--head)}
+.xin .ib{background:none}.xin .ib:hover{background:var(--btn)}
 .ib.sq{background:var(--btn);width:46px;height:46px;border-radius:11px}.ib.sq:hover{background:var(--btnh)}
-.pw{display:inline-flex;flex:none}.pw .btn{min-width:110px;justify-content:center}.btn.stop{border-color:var(--red);color:var(--red)}.btn.stop:hover{background:rgba(255,73,110,.12)}
+.pw{display:inline-flex;flex:none}.btn.stop{color:var(--red)}
 .jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;margin:0 0 28px}
 .jrow{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border:1px dashed var(--line);border-radius:16px;cursor:pointer}
 .jrow .tile{width:46px;height:46px;border-radius:10px;font-size:19px}.newc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--green);color:var(--accent);border-radius:9999px;padding:0 10px;font-size:14px;font-weight:600;margin-left:9px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(284px,1fr));gap:12px}
 .lcard{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;min-width:0}.lcard:hover{border-color:var(--green)}
 .lcard .tile{width:40px;height:40px;border-radius:9px;font-size:17px}
+.ptabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.ptabs::-webkit-scrollbar{display:none}@media(max-width:1100px){.ptabs button .ti{padding:0 2px}}
+.stack{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--line);margin-bottom:8px}.stack i{display:block;height:100%}
+.dk0{background:var(--accent)}.dk1{background:#4c8dff}.dk2{background:#f4c95d}.dk3{background:#a56bff}.dk4{background:#ff9a3c}
+.dot2{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:8px;flex:none}.srow{display:flex;align-items:center;padding:3px 0;color:var(--mut);font-size:14px}.srow b{color:var(--head);font-weight:600}
+.crow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.acc textarea,#tabbody textarea#nt,.card textarea#nt{width:100%;resize:vertical;box-sizing:border-box}
+.toast .btn{padding:6px 14px}
 .acc{padding:7px 0 16px}.acc .t{color:var(--head);font-weight:600;margin-bottom:11px}
 .accbtn{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 14px;cursor:pointer;text-align:left}.accbtn:hover{border-color:var(--green)}
 .av{width:43px;height:43px;border-radius:9px;overflow:hidden;display:block;flex:none}.av svg{width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -276,12 +322,11 @@ select.sel{background:var(--btn);color:var(--head);border:0;border-radius:11px;p
 .ihead{display:flex;align-items:center;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
 .ihead .tile{width:73px;height:73px;border-radius:16px;font-size:32px}.ihead h1{margin:0 0 5px}
 .m2{display:flex;align-items:center;gap:9px;color:var(--text);flex-wrap:wrap}.m2 svg{color:var(--mut)}.m2 i{width:5px;height:5px;border-radius:50%;background:var(--mut);display:inline-block}
-.ihead .btn.brand{padding:13px 25px;font-size:17px}
+.ihead .btn.brand{padding:10px 18px}
 .ptabs .ti{display:inline-flex;align-items:center;gap:9px}
 .tools{display:flex;gap:11px;margin-bottom:14px;align-items:center}.tools .sbar{flex:1;margin:0}
 .fl{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}
 .chp{border:1px solid var(--line);background:none;border-radius:9999px;padding:6px 16px;font-weight:600;color:var(--text);cursor:pointer}.chp.on{background:var(--tint);border-color:var(--green);color:var(--accent)}.chp:hover:not(.on){color:var(--head)}
-.lnk{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border-radius:9px}.lnk:hover{background:var(--tint)}
 .tbl{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
 .tr{display:grid;grid-template-columns:32px minmax(0,1.5fr) minmax(0,1fr) 240px;gap:14px;align-items:center;padding:11px 16px;border-top:1px solid var(--line)}.tr:first-child{border-top:0}
 .tr.h{color:var(--head);font-weight:600;background:var(--bar)}.tr.off .pj,.tr.off .ver{opacity:.45}
@@ -307,7 +352,7 @@ select.sel{background:var(--btn);color:var(--head);border:0;border-radius:11px;p
 .vf{display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .vt .tr{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,.9fr) 103px 91px 87px}.vt .gv{display:flex;gap:5px;flex-wrap:wrap}.vt .rdot{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:rgba(27,217,106,.18);color:var(--accent);flex:none}.vt .rdot.beta{background:rgba(255,163,71,.2);color:#ffa347}.vt .rdot.alpha{background:rgba(255,73,110,.2);color:#ff496e}
 .pj.lk{cursor:pointer}.pj.lk:hover .nm{text-decoration:underline}
-.ib.upd{color:var(--accent)}.ib.upd:hover{background:var(--tint);color:var(--accent)}
+.ib.upd{color:var(--accent)}.ib.upd:hover{background:var(--btnh);color:var(--accent)}
 .ib.cur{color:var(--accent);background:var(--tint)}
 .utbl .tr{grid-template-columns:32px minmax(0,1.2fr) minmax(0,1.4fr) 103px}
 .vsn{display:flex;align-items:center;gap:9px;min-width:0}.vsn b{color:var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vsn .chip{flex:none}
@@ -315,14 +360,14 @@ select.sel{background:var(--btn);color:var(--head);border:0;border-radius:11px;p
 .vrow .vi b{color:var(--head);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vlist{max-height:434px;overflow-y:auto}
 .ibox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:7px 21px;margin:11px 0 16px}.ibox>div{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line)}.ibox>div:first-child{border-top:0}.ibox b{color:var(--head)}
-.btn.warn{background:#ffa347;border-color:#ffa347;color:#1b1204}.btn.warn:hover{filter:brightness(1.08)}
+
 input[type=checkbox]{accent-color:var(--green);width:18px;height:18px}
 .bulk{display:flex;align-items:center;gap:11px;background:var(--tint);border:1px solid var(--green);border-radius:16px;padding:7px 14px;margin-bottom:11px;color:var(--head)}
 .fr{display:flex;align-items:center;gap:14px;padding:10px 16px;border-top:1px solid var(--line);cursor:default}.fr:first-child{border-top:0}.fr.d{cursor:pointer}.fr.d:hover{background:var(--card2)}.fr svg{color:var(--mut)}
 .logv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:62vh;overflow:auto;color:var(--text)}
 .pop{position:fixed;z-index:60;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:7px;min-width:217px;box-shadow:0 11px 34px var(--shadow)}
 .pop button{display:flex;gap:11px;align-items:center;width:100%;border:0;background:none;padding:9px 11px;border-radius:9px;color:var(--text);cursor:pointer;text-align:left}.pop button:hover{background:var(--btnh);color:var(--head)}.pop button.red{color:var(--red)}.pop button.accent{color:var(--accent);font-weight:600}.pop button.sub svg:last-child{margin-left:auto}.pop hr{border:0;border-top:1px solid var(--line);margin:7px 5px}
-.crumb{display:flex;gap:7px;align-items:center;color:var(--mut);margin-bottom:11px;flex-wrap:wrap}.crumb button{border:0;background:none;color:var(--accent);cursor:pointer;font-weight:600}
+.crumb{display:flex;gap:7px;align-items:center;color:var(--mut);margin-bottom:11px;flex-wrap:wrap}.crumb button{border:0;border-radius:11px;padding:10px 18px;background:var(--btn);color:var(--head);cursor:pointer;font-weight:600}.crumb button:hover{background:var(--btnh)}
 
 /* icon editor, loader pills, export dialog */
 textarea{width:100%;background:var(--input);border:1px solid var(--line);border-radius:11px;padding:11px 16px;color:var(--head);outline:none;resize:vertical;font:inherit;min-height:82px}textarea:focus{border-color:var(--green)}
@@ -410,6 +455,10 @@ html[data-contrast=high] :focus-visible{outline:3px solid var(--head);outline-of
 .spane .sh{margin:22px 0 2px;color:var(--head);font-size:16px}.field.jv{margin:11px 0}
 .srow{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--line)}.srow b{color:var(--head)}.srow .sw{cursor:pointer}
 .vars{display:grid;gap:7px}.vars div{display:flex;gap:14px;align-items:baseline}.vars code{min-width:150px;flex:none}.vars span{color:var(--mut)}.spane code{background:var(--chip);border-radius:6px;padding:1px 7px;font-size:13px;color:var(--head)}
+
+.logv mark{background:var(--tint);color:var(--accent);border-radius:3px;padding:0 2px}.logv .lg-error{color:var(--red)}.logv .lg-warn{color:#f4c95d}
+html[data-theme$=light] .logv .lg-warn{color:#9a6a00}
+.pal .pit:hover{background:var(--tint)}kbd{background:var(--btn);border:1px solid var(--line);border-radius:7px;padding:2px 8px}
 </style></head><body>
 <div id="top"></div><div id="body"><nav id="nav"></nav><main id="main"></main></div><div id="over"></div>
 <script>
@@ -461,13 +510,13 @@ async function api(path,method="GET",body){
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d;
 }
 function toast(t,ms=3500){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),ms);return e}
-setInterval(()=>api("/ping").catch(()=>{}),5000);api("/ping").catch(()=>{});
+api("/ping").catch(()=>{});
 window.addEventListener("unhandledrejection",e=>toast(String(e.reason&&e.reason.message||e.reason)));
 window.addEventListener("error",e=>toast("Error: "+e.message));
 
 /* theme: stored in Orbit's settings (the app's port changes every launch, so localStorage would be lost) */
 const mq=matchMedia("(prefers-color-scheme: light)");
-function applyTheme(t){const real=t==="system"?(mq.matches?"light":"dark"):t;document.documentElement.dataset.theme=real;applyAccent(S.settings&&S.settings.accent)}
+function applyTheme(t){const c=t==="custom"?customCfg():null,real=t==="system"?(mq.matches?"light":"dark"):c?(customLight(c)?"custom-light":"custom-dark"):t;document.documentElement.dataset.theme=real;customCss(c);applyAccent(S.settings&&S.settings.accent)}
 /* the daily server restart needs the local clock; the window reports its UTC offset (minutes east) */
 function reportTz(){api("/settings","POST",{tz_offset:-new Date().getTimezoneOffset()}).catch(()=>{})}
 function applyLook(){const R=document.documentElement;if(S.settings.high_contrast!==false)R.dataset.contrast="high";else delete R.dataset.contrast;R.dataset.anim=(S.settings.animations===false||window.__orbPaused)?"off":"on";applyTheme(S.settings.theme||"oled");FX.sync()}
@@ -487,15 +536,41 @@ function applyAccent(hex){
   const lum=contrastOf(hex,"#000000")*.05-.05,onFill=lum<.3?"#ffffff":"#04130a",[r,g,b]=hexRGB(hex);   /* dark fill = white text (switches before the usual contrast crossover, so dim colors never get dark text) */
   st.setProperty("--green",hex);st.setProperty("--greenh",mixHex(hex,"#ffffff",.18));st.setProperty("--accent",txt);
   st.setProperty("--tint",`rgba(${r},${g},${b},${LT?.14:.18})`);st.setProperty("--on",onFill);st.setProperty("--onacc",onFill);st.setProperty("--brandbg",hex);st.setProperty("--brandbgh",mixHex(hex,"#ffffff",.18));st.setProperty("--brandon",onFill)}
+/* ---------- custom theme ----------
+   The person picks three colours (background, cards, accent), stored in ui_flags.custom. Everything else (borders, buttons, readable
+   text, light or dark) is derived here, and text is pushed toward black/white until it clears 7:1 (body) / 4.5:1 (muted, accent). */
+const CT_DARK={bg:"#101418",card:"#1b2128",accent:"#ff8a2b"},CT_LIGHT={bg:"#f3f4f6",card:"#ffffff",accent:"#d9480f"};
+function customCfg(){const u=UF().custom||{},ok=v=>/^#[0-9a-f]{6}$/i.test(v||"");return{bg:ok(u.bg)?u.bg:CT_DARK.bg,card:ok(u.card)?u.card:CT_DARK.card,accent:ok(u.accent)?u.accent:CT_DARK.accent}}
+/* the text pole (black or white) is whichever reads better on both the background and the cards; it also decides "light" or "dark" */
+function customPole(c){const m=w=>Math.min(contrastOf(w,c.bg),contrastOf(w,c.card));return m("#000000")>m("#ffffff")?"#000000":"#ffffff"}
+function customLight(c){return customPole(c)==="#000000"}
+let customWorst=21;   // lowest text contrast the last custom theme could reach (the builder warns below 4.5)
+function customCss(c){
+  let el=document.getElementById("ctheme");
+  if(!c){if(el)el.remove();return}
+  if(!el){el=document.createElement("style");el.id="ctheme";document.head.appendChild(el)}
+  const W=customPole(c),L=W==="#000000",INK="#0b0d10",{bg,card,accent:A}=c,[r,g,b]=hexRGB(A),
+    fit=(col,need,...on)=>{for(let i=0;i<40&&on.some(o=>contrastOf(col,o)<need);i++)col=mixHex(col,W,.08);return col},
+    fill=contrastOf(A,INK)>=contrastOf(A,"#ffffff")?INK:"#ffffff",
+    all={"--bg":bg,"--bar":bg,"--card":card,"--card2":mixHex(card,W,.05),"--input":L?card:mixHex(bg,card,.5),"--green":A,"--greenh":mixHex(A,"#ffffff",.18),"--accent":fit(A,4.5,card,bg),"--on":fill,"--onacc":fill,
+      "--tint":`rgba(${r},${g},${b},${L?.13:.17})`,"--shadow":L?"rgba(40,30,20,.18)":"rgba(0,0,0,.55)",
+      "--line":mixHex(card,W,.16),"--btn":mixHex(card,W,.09),"--btnh":mixHex(card,W,.16),"--chip":mixHex(card,W,.09),
+      "--text":fit(mixHex(W,card,.2),7,card,bg),"--head":fit(mixHex(W,card,.04),12,card,bg),"--mut":fit(mixHex(W,card,.42),4.5,card,bg)},
+    SOFT=new Set(["--line","--btn","--btnh","--chip","--text","--head","--mut"]),   // high contrast supplies these itself (the chosen colors stay)
+    pick=f=>Object.entries(all).filter(([k])=>f(SOFT.has(k))).map(([k,v])=>k+":"+v).join(";"),s=`html[data-theme=custom-${L?"light":"dark"}]`;
+  customWorst=Math.min(contrastOf(all["--text"],card),contrastOf(all["--text"],bg),contrastOf(all["--head"],bg));
+  el.textContent=`${s}{${pick(x=>!x)}}${s}:not([data-contrast=high]){${pick(x=>x)}}`}
 mq.addEventListener&&mq.addEventListener("change",()=>{if(S.settings.theme==="system")applyTheme("system")});
 
 /* ---------- theme overlays ----------
    Christmas (snow that piles up on the floor and on instance/server cards, a tree, swipe-to-clear) and
    Halloween (slowly growing corner webs, pumpkins, swipeable dust) are drawn on one canvas and only run on
-   Home and Servers. Glitch also gets random "burst" frames here. Everything stops when animations are off. */
+   Home and Servers. Space, Ocean, Forest and Sakura get small interactive extras on the same canvas. Glitch also gets random "burst" frames here. Everything stops when animations are off. */
 const FX=(()=>{
   const R=document.documentElement,cv=document.createElement("canvas"),cx=cv.getContext("2d");
   cv.id="fx";cv.setAttribute("aria-hidden","true");document.body.appendChild(cv);
+  /* a radius that comes out a hair below zero in one frame must not throw (IndexSizeError); clamp them */
+  {const A=cx.arc.bind(cx),E=cx.ellipse.bind(cx),G=cx.createRadialGradient.bind(cx);cx.arc=(x,y,r,...q)=>A(x,y,Math.max(0,r),...q);cx.ellipse=(x,y,a,b,...q)=>E(x,y,Math.max(0,a),Math.max(0,b),...q);cx.createRadialGradient=(a,b,c,d,e,f)=>G(a,b,Math.max(0,c),d,e,Math.max(0,f))}
   const COL=4,CS=5,WEB_SECS=150,rnd=(a,b)=>a+Math.random()*(b-a);
   let gmax=34,cmax=8,tmax=6.5,spd=1,radm=1,plowEvery=60,rclick=true;   /* snow limits + fall speed; set from Settings by cfg() */
   let W=0,H=0,mode=null,fam=null,dark=true,raf=0,last=0,t=0,frame=0,flakes=[],puffs=[],ground=new Float32Array(0),cards=[],cardSnow=new Map(),surfs=[],slabs=[],chunks=[],treeS=[],mainR=null,motes=[],wsp=[],webT0=0,glOn=false,glT=0;
@@ -833,12 +908,232 @@ const FX=(()=>{
     cx.globalAlpha=1;
   }
 
+  /* ---- more theme extras: Space, Ocean, Forest, Sakura (same canvas and pages as Christmas / Halloween; the mouse reacts the same way) ---- */
+  const XM={space:1,ocean:1,forest:1,sakura:1};
+  let xo={a:[],b:[],c:[],d:[],e:[],f:0,n:0,u:0};   /* scratch lists for whichever extra theme is running */
+  const xreset=()=>{xo={a:[],b:[],c:[],d:[],e:[],f:0,n:rnd(2,5),u:rnd(14,26)}};
+  const near=(x,y,r)=>{if(!(M.in&&radm>0&&!blocked()))return false;const dx=x-M.x,dy=y-M.y,q=r*radm;return dx*dx+dy*dy<q*q};
+  const xcap=(a,n)=>{if(a.length>n)a.splice(0,a.length-n)};
+  /* click on empty page area: a wish (Space), a splash of bubbles (Ocean), a swarm of fireflies (Forest), a puff of petals (Sakura) */
+  addEventListener("mousedown",e=>{if(e.button!==0||!mode||!XM[mode]||blocked())return;
+    if(e.target.closest&&e.target.closest("input,textarea,select,button,a,.inst,.lcard,.scard,.jrow,[contenteditable]"))return;
+    const x=e.clientX,y=e.clientY,o=xo;
+    if(mode==="space"){o.c.push({x,y,r:0,a:1});o.a.push({x,y,vx:rnd(6,9),vy:rnd(2.5,4.5),a:1});xcap(o.a,14);xcap(o.c,8)}
+    else if(mode==="ocean"){for(let i=0;i<9;i++)o.b.push({x:x+rnd(-14,14),y:y+rnd(-8,8),r:rnd(2,6),vy:rnd(.7,1.7),ph:rnd(0,6.28)});xcap(o.b,60)}
+    else if(mode==="forest"){for(let i=0;i<6;i++)o.a.push(ffly(x+rnd(-20,20),y+rnd(-20,20)));xcap(o.a,60)}
+    else if(mode==="sakura"){for(let i=0;i<14;i++){const p=petal(false);p.x=x+rnd(-10,10);p.y=y+rnd(-10,10);p.vx=rnd(-1.6,1.6);p.vy=rnd(-2.2,-.4);o.a.push(p)}xcap(o.a,120)}},true);
+
+  /* Space: a ringed planet, shooting stars now and then (click = make a wish), a UFO that crosses the sky and speeds off when the mouse comes near */
+  function spaceFx(k){
+    const o=xo,dt=k/60;
+    cx.save();cx.translate(W-64,H-64);cx.globalAlpha=.85;const pg=cx.createRadialGradient(-7,-7,2,0,0,24);pg.addColorStop(0,"#ffd9a8");pg.addColorStop(1,"#a05a8c");
+    cx.fillStyle=pg;cx.beginPath();cx.arc(0,0,20,0,6.283);cx.fill();cx.rotate(-.35);cx.strokeStyle="rgba(255,220,240,.55)";cx.lineWidth=2.2;cx.beginPath();cx.ellipse(0,0,34,8,0,0,6.283);cx.stroke();cx.restore();
+    o.n-=dt;if(o.n<=0){o.n=rnd(4,9);o.a.push({x:rnd(0,W*.7),y:rnd(0,H*.3),vx:rnd(7,11),vy:rnd(3,5),a:1})}
+    for(let i=o.a.length-1;i>=0;i--){const s=o.a[i];s.x+=s.vx*k;s.y+=s.vy*k;s.a-=.006*k;
+      if(s.a<=0||s.x>W+60||s.y>H+60){o.a.splice(i,1);continue}
+      const g=cx.createLinearGradient(s.x,s.y,s.x-s.vx*9,s.y-s.vy*9);g.addColorStop(0,"rgba(255,255,255,"+s.a+")");g.addColorStop(1,"rgba(255,255,255,0)");
+      cx.strokeStyle=g;cx.lineWidth=2;cx.lineCap="round";cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x-s.vx*9,s.y-s.vy*9);cx.stroke();
+      cx.fillStyle="rgba(255,255,255,"+s.a+")";cx.beginPath();cx.arc(s.x,s.y,2,0,6.283);cx.fill()}
+    for(let i=o.c.length-1;i>=0;i--){const w=o.c[i];w.r+=1.6*k;w.a-=.025*k;if(w.a<=0){o.c.splice(i,1);continue}
+      cx.strokeStyle="rgba(190,210,255,"+w.a+")";cx.lineWidth=1.5;cx.beginPath();cx.arc(w.x,w.y,w.r,0,6.283);cx.stroke();
+      cx.fillStyle="rgba(255,255,255,"+w.a+")";for(let j=0;j<4;j++){const a=j*1.5708+.78+w.r*.02;cx.fillRect(w.x+Math.cos(a)*w.r*1.5-1,w.y+Math.sin(a)*w.r*1.5-1,2,2)}}
+    o.u-=dt;if(o.u<=0&&!o.d.length){o.u=rnd(30,60);const dir=Math.random()<.5?1:-1;o.d.push({x:dir>0?-50:W+50,by:rnd(50,Math.max(90,H*.25)),dir,ph:rnd(0,6.28)})}
+    for(let i=o.d.length-1;i>=0;i--){const u=o.d[i];u.ph+=.04*k;const y=u.by+Math.sin(u.ph)*7,sc=near(u.x,y,120)?3.2:1;u.x+=u.dir*1.4*sc*k;
+      if(u.x<-70||u.x>W+70){o.d.splice(i,1);continue}
+      const bm=.5+.5*Math.sin(u.ph*.6);cx.save();cx.translate(u.x,y);cx.globalAlpha=.9;
+      if(bm>.55){const bg=cx.createLinearGradient(0,6,0,70);bg.addColorStop(0,"rgba(150,255,200,"+(.28*bm)+")");bg.addColorStop(1,"rgba(150,255,200,0)");cx.fillStyle=bg;cx.beginPath();cx.moveTo(-8,6);cx.lineTo(8,6);cx.lineTo(24,70);cx.lineTo(-24,70);cx.closePath();cx.fill()}
+      cx.fillStyle="#9fe8ff";cx.beginPath();cx.ellipse(0,-4,8,7,0,Math.PI,0);cx.fill();cx.fillStyle="#aeb7cf";cx.beginPath();cx.ellipse(0,2,19,6,0,0,6.283);cx.fill();
+      for(let j=-1;j<=1;j++){cx.fillStyle=(Math.floor(u.ph*3)+j)%2?"#ffd45e":"#ff6b9a";cx.beginPath();cx.arc(j*10,3,1.8,0,6.283);cx.fill()}cx.restore()}}
+
+  /* Ocean: a school of fish that scatters from the mouse, swaying seaweed, rising bubbles that pop when touched (click = splash), a jellyfish now and then */
+  const FSH=["#ffb703","#fb8500","#8ecae6","#ff7aa2","#bde0fe","#ffd6a5"];
+  const fish=()=>{const d=Math.random()<.5?1:-1,c=d*rnd(.5,1.5);return{x:rnd(0,W),by:rnd(H*.25,H*.85),y:0,vx:c,c,s:rnd(.8,1.4),col:FSH[Math.floor(Math.random()*FSH.length)],ph:rnd(0,6.28)}};
+  function oceanFx(k){
+    const o=xo,dt=k/60;
+    while(o.a.length<14)o.a.push(fish());
+    cx.save();cx.strokeStyle="rgba(46,160,110,.55)";cx.lineWidth=3;cx.lineCap="round";
+    for(let x=30;x<W;x+=80){const h=40+(x*7%31),sw=Math.sin(t*1.2+x*.05)*9;cx.beginPath();cx.moveTo(x,H);cx.quadraticCurveTo(x+sw,H-h*.5,x+sw*1.6,H-h);cx.stroke()}cx.restore();
+    for(const f of o.a){f.ph+=.08*k;
+      if(near(f.x,f.y,110)){const dx=f.x-M.x,dy=f.y-M.y;f.vx+=Math.sign(dx||1)*.5*k;f.by+=Math.sign(dy||1)*1.2*k;f.by=Math.max(H*.15,Math.min(H*.9,f.by))}
+      f.vx+=(f.c-f.vx)*.03*k;f.vx=Math.max(-4,Math.min(4,f.vx));f.x+=f.vx*k;f.y=f.by+Math.sin(f.ph*.7)*8;
+      if(f.x<-40)f.x=W+40;else if(f.x>W+40)f.x=-40;
+      if(Math.random()<.002*k)o.b.push({x:f.x,y:f.y,r:rnd(1.5,3.5),vy:rnd(.5,1.2),ph:rnd(0,6.28)});
+      const d=f.vx>=0?1:-1,s=f.s*9,tw=Math.sin(f.ph*2)*3;cx.save();cx.translate(f.x,f.y);cx.scale(d,1);cx.globalAlpha=.85;cx.fillStyle=f.col;
+      cx.beginPath();cx.ellipse(0,0,s*1.5,s*.8,0,0,6.283);cx.fill();cx.beginPath();cx.moveTo(-s*1.3,0);cx.lineTo(-s*2.4,-s*.8+tw);cx.lineTo(-s*2.4,s*.8+tw);cx.closePath();cx.fill();
+      cx.fillStyle="#04202e";cx.beginPath();cx.arc(s*.8,-s*.18,s*.16,0,6.283);cx.fill();cx.restore()}
+    if(Math.random()<.02*k)o.b.push({x:rnd(0,W),y:H+4,r:rnd(1.5,5),vy:rnd(.5,1.4),ph:rnd(0,6.28)});
+    for(let i=o.b.length-1;i>=0;i--){const b=o.b[i];b.ph+=.05*k;b.y-=b.vy*k;b.x+=Math.sin(b.ph)*.35*k;
+      if(b.y<-10){o.b.splice(i,1);continue}
+      if(near(b.x,b.y,b.r+12)&&(M.down||Math.hypot(M.vx,M.vy)>5)){o.b.splice(i,1);o.c.push({x:b.x,y:b.y,r:b.r,a:.8});continue}
+      cx.strokeStyle="rgba(200,240,255,.65)";cx.lineWidth=1;cx.beginPath();cx.arc(b.x,b.y,b.r,0,6.283);cx.stroke();cx.fillStyle="rgba(255,255,255,.5)";cx.fillRect(b.x-b.r*.4,b.y-b.r*.5,1.3,1.3)}
+    for(let i=o.c.length-1;i>=0;i--){const p=o.c[i];p.r+=1.1*k;p.a-=.07*k;if(p.a<=0){o.c.splice(i,1);continue}cx.strokeStyle="rgba(220,245,255,"+p.a+")";cx.lineWidth=1;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.stroke()}
+    o.u-=dt;if(o.u<=0&&!o.d.length){o.u=rnd(30,55);o.d.push({x:rnd(W*.1,W*.9),y:H+50,ph:rnd(0,6.28)})}
+    for(let i=o.d.length-1;i>=0;i--){const j=o.d[i];j.ph+=.05*k;j.y-=(.35+.25*Math.sin(j.ph))*k;j.x+=Math.sin(j.ph*.4)*.3*k;
+      if(near(j.x,j.y,90))j.y-=1.5*k;
+      if(j.y<-80){o.d.splice(i,1);continue}
+      const pu=1+.12*Math.sin(j.ph*2);cx.save();cx.translate(j.x,j.y);cx.globalAlpha=.6;cx.fillStyle="rgba(255,150,220,.55)";cx.beginPath();cx.ellipse(0,0,20*pu,16/pu,0,Math.PI,0);cx.fill();
+      cx.strokeStyle="rgba(255,170,230,.5)";cx.lineWidth=1.5;cx.lineCap="round";for(let n=-2;n<=2;n++){cx.beginPath();cx.moveTo(n*7,0);cx.bezierCurveTo(n*7+Math.sin(j.ph+n)*6,14,n*7-Math.sin(j.ph+n)*6,26,n*7+Math.sin(j.ph*1.3+n)*5,38);cx.stroke()}cx.restore()}}
+
+  /* Forest: fireflies that drift and blink (they come to the mouse; click to call more), a few falling leaves, grass at the bottom that bends away from the mouse */
+  const ffly=(x,y)=>({x:x==null?rnd(0,W):x,y:y==null?rnd(H*.2,H):y,vx:0,vy:0,ph:rnd(0,6.28),sp:rnd(.02,.05),r:rnd(1.6,2.8)});
+  const LEAF=["#a3d95b","#7fb03a","#e0b43a","#c97a2c"];
+  function forestFx(k){
+    const o=xo;
+    while(o.a.length<30)o.a.push(ffly());
+    while(o.b.length<9)o.b.push({x:rnd(0,W),y:rnd(-H*.3,H),vx:rnd(-.2,.2),vy:rnd(.4,.9),rot:rnd(0,6.28),vr:rnd(-.03,.03),s:rnd(4,7),c:LEAF[Math.floor(Math.random()*LEAF.length)],ph:rnd(0,6.28)});
+    for(let i=0;i<o.b.length;i++){const l=o.b[i];l.ph+=.02*k;l.vx+=(Math.sin(l.ph)*.015-l.vx*.01)*k;l.rot+=l.vr*k;
+      if(near(l.x,l.y,100)){l.vx+=M.vx*.05*k;l.vy+=M.vy*.03*k}l.vy+=(.7-l.vy)*.02*k;l.x+=l.vx*k;l.y+=l.vy*k;
+      if(l.y>H+10||l.x<-20||l.x>W+20){o.b[i]={x:rnd(0,W),y:-10,vx:rnd(-.2,.2),vy:rnd(.4,.9),rot:rnd(0,6.28),vr:rnd(-.03,.03),s:rnd(4,7),c:l.c,ph:rnd(0,6.28)};continue}
+      cx.save();cx.translate(l.x,l.y);cx.rotate(l.rot);cx.globalAlpha=.75;cx.fillStyle=l.c;cx.beginPath();cx.ellipse(0,0,l.s,l.s*.5,0,0,6.283);cx.fill();cx.strokeStyle="rgba(0,0,0,.3)";cx.lineWidth=.8;cx.beginPath();cx.moveTo(-l.s,0);cx.lineTo(l.s,0);cx.stroke();cx.restore()}
+    cx.strokeStyle="rgba(130,185,60,.5)";cx.lineWidth=2;cx.lineCap="round";
+    for(let x=4;x<W;x+=12){const h=12+(x*13%17),push=near(x,H-h,70)?Math.sign(x-M.x)*10:0,sw=Math.sin(t*1.5+x*.1)*3+push;cx.beginPath();cx.moveTo(x,H);cx.quadraticCurveTo(x+sw*.4,H-h*.6,x+sw,H-h);cx.stroke()}
+    for(const f of o.a){f.ph+=f.sp*k;const dx=M.x-f.x,dy=M.y-f.y,d2=dx*dx+dy*dy;
+      f.vx+=(Math.sin(f.ph*3.1)*.03)*k;f.vy+=(Math.cos(f.ph*2.3)*.03)*k;
+      if(near(f.x,f.y,M.down?220:90)&&d2>400){const s=(M.down?.05:.012)*k/Math.sqrt(d2)*40;f.vx+=dx/Math.sqrt(d2)*s;f.vy+=dy/Math.sqrt(d2)*s}
+      f.vx*=Math.pow(.97,k);f.vy*=Math.pow(.97,k);f.x+=f.vx*k;f.y+=f.vy*k;
+      if(f.x<-10)f.x=W+10;else if(f.x>W+10)f.x=-10;if(f.y<H*.1)f.vy+=.05*k;else if(f.y>H-6)f.vy-=.05*k;
+      const a=Math.max(0,Math.sin(f.ph*4))*.9+.1,g=cx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*5);g.addColorStop(0,"rgba(220,255,110,"+a+")");g.addColorStop(1,"rgba(220,255,110,0)");
+      cx.fillStyle=g;cx.beginPath();cx.arc(f.x,f.y,f.r*5,0,6.283);cx.fill()}}
+
+  /* Sakura: petals drifting down; sweep the mouse through them to blow them away, click for a puff of petals. They settle on the floor and fade. */
+  const PET=["#f8bbd0","#f48fb1","#fce4ec","#f06292"];
+  const petal=init=>({x:rnd(0,W),y:init?rnd(0,H):rnd(-30,-5),vx:rnd(-.2,.3),vy:rnd(.5,1.1),rot:rnd(0,6.28),vr:rnd(-.04,.04),s:rnd(4,8),ph:rnd(0,6.28),c:PET[Math.floor(Math.random()*PET.length)],a:rnd(.55,.9),st:0});
+  function sakuraFx(k){
+    const o=xo,want=Math.min(60,Math.round(W/22));while(o.a.length<want)o.a.push(petal(true));
+    const sp=Math.hypot(M.vx,M.vy);
+    for(let i=0;i<o.a.length;i++){const p=o.a[i];
+      if(!p.st){p.ph+=.03*k;p.vx+=(Math.sin(p.ph)*.02-p.vx*.015)*k;p.vy+=(.8-p.vy)*.02*k;p.rot+=p.vr*k;
+        if(near(p.x,p.y,100)){const dx=p.x-M.x,dy=p.y-M.y,d=Math.hypot(dx,dy)||1;p.vx+=(dx/d*.5+M.vx*.07)*k;p.vy+=(dy/d*.35+M.vy*.05)*k;p.vr+=(sp>6?.01:0)*k}
+        p.x+=p.vx*k;p.y+=p.vy*k;if(p.x<-20)p.x=W+20;else if(p.x>W+20)p.x=-20;
+        if(p.y>=H-3){p.y=H-3;p.vx=0;p.vy=0;p.st=1}}
+      else{p.a-=.004*k;if(p.a<=0){o.a[i]=petal(false);continue}}
+      cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.max(0,p.a);cx.fillStyle=p.c;cx.beginPath();
+      cx.moveTo(0,-p.s);cx.quadraticCurveTo(p.s*.9,-p.s*.3,p.s*.35,p.s);cx.lineTo(0,p.s*.6);cx.lineTo(-p.s*.35,p.s);cx.quadraticCurveTo(-p.s*.9,-p.s*.3,0,-p.s);cx.fill();cx.restore()}
+    cx.globalAlpha=1}
+
+  /* ---- extras for more themes: Synthwave, Aurora, Glitch, Tokyo Night, Dracula, Crimson, Sunset, Mocha, Sepia ---- */
+  const XC={synthwave:["255,95,210","92,240,255"],aurora:["94,242,193","74,168,255","165,107,255"],glitch:["0,229,255","255,45,85"],tokyo:["122,162,247","255,121,198"],dracula:["189,147,249","255,121,198"],crimson:["255,90,70","255,170,70"],sunset:["255,154,126","255,206,120"],mocha:["224,169,109","255,236,210"],sepia:["196,129,47","240,200,120"]};
+  Object.assign(XM,{synthwave:1,aurora:1,glitch:1,tokyo:1,dracula:1,crimson:1,sunset:1,mocha:1,sepia:1});
+  const FXT={space:"space",ocean:"ocean",forest:"forest","sakura-light":"sakura",synthwave:"synthwave",aurora:"aurora",glitch:"glitch","tokyo-night":"tokyo",dracula:"dracula",crimson:"crimson",sunset:"sunset",mocha:"mocha","sepia-light":"sepia"};
+  const HINTS={space:"Click empty space to make a wish on a shooting star. Move the mouse near the UFO and it will dart away.",ocean:"Click to blow bubbles, sweep the mouse through them to pop them. The fish scatter when you get close.",forest:"Fireflies follow your mouse. Hold the button down to gather them, click to call more.",sakura:"Sweep the mouse through the petals to blow them away, click for a puff of petals.",
+    synthwave:"Click for a neon burst. The floating shapes drift away from your mouse.",aurora:"Click to send a shimmer through the lights. Sweep the mouse to stir the glowing orbs.",glitch:"Click to scramble the screen for a moment. Moving the mouse fast leaves glitchy blocks behind.",tokyo:"Click to light up the sky with lightning. Move the mouse to push the rain sideways.",dracula:"Click to wake more bats. They scatter when the mouse gets close.",crimson:"Click for a burst of sparks. Sweep the mouse to blow the embers around.",sunset:"Click to send a bird flying. The flock scatters when the mouse gets close.",mocha:"Click for a puff of steam. Sweep the mouse through the steam to scatter it.",sepia:"Sweep the mouse through the dust in the sunbeam, click for a puff of dust."};
+  const xb=(x,y,n,cols,spd,sq)=>{for(let i=0;i<n;i++)xo.e.push({x,y,vx:rnd(-spd,spd),vy:rnd(-spd,spd*.4),a:1,c:cols[Math.floor(Math.random()*cols.length)],s:rnd(1.5,3.5),sq});xcap(xo.e,140)};
+  function bursts(k){const o=xo;
+    for(let i=o.e.length-1;i>=0;i--){const p=o.e[i];p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.06*k;p.vx*=Math.pow(.98,k);p.a-=.025*k;if(p.a<=0){o.e.splice(i,1);continue}
+      cx.fillStyle="rgba("+p.c+","+p.a+")";if(p.sq)cx.fillRect(p.x,p.y,p.s*2,p.s*2);else{cx.beginPath();cx.arc(p.x,p.y,p.s,0,6.283);cx.fill()}}
+    for(let i=o.c.length-1;i>=0;i--){const w=o.c[i];if(!w.c)continue;w.r+=2.2*k;w.a-=.02*k;if(w.a<=0){o.c.splice(i,1);continue}cx.strokeStyle="rgba("+w.c+","+w.a+")";cx.lineWidth=2;cx.beginPath();cx.arc(w.x,w.y,w.r,0,6.283);cx.stroke()}
+    if(o.f>0){cx.fillStyle="rgba(210,220,255,"+o.f*.14+")";cx.fillRect(0,0,W,H);o.f-=.06*k}}
+  function xclick(x,y){const o=xo,cols=XC[mode];if(!cols)return;xb(x,y,16,cols,4,mode==="glitch");
+    if(mode==="aurora")o.c.push({x,y,r:0,a:1,c:cols[0]});
+    if(mode==="synthwave")o.c.push({x,y,r:0,a:1,c:cols[0]});
+    if(mode==="tokyo")o.f=1;
+    if(mode==="dracula"){for(let i=0;i<3;i++)o.a.push(bat(x,y));xcap(o.a,16)}
+    if(mode==="sunset"){o.a.push(bird(x,y));xcap(o.a,14)}
+    if(mode==="glitch"){for(let i=0;i<8;i++)o.b.push({x:x+rnd(-90,90),y:y+rnd(-40,40),w:rnd(20,120),h:rnd(3,14),life:rnd(4,12),c:Math.random()<.5?"0,229,255":"255,45,85"});xcap(o.b,40)}
+    if(mode==="mocha"){for(let i=0;i<6;i++)o.a.push({x:x+rnd(-8,8),y:y,vx:rnd(-.3,.3),vy:-rnd(.6,1.2),r:rnd(5,10),a:.35,ph:rnd(0,6.28)});xcap(o.a,60)}
+    if(mode==="sepia"){for(let i=0;i<14;i++)o.a.push(dust(x+rnd(-10,10),y+rnd(-10,10)));xcap(o.a,90)}
+    if(mode==="crimson"){for(let i=0;i<8;i++)o.a.push(ember(x,y));xcap(o.a,140)}}
+  addEventListener("mousedown",e=>{if(e.button!==0||!mode||!XC[mode]||blocked())return;
+    if(e.target.closest&&e.target.closest("input,textarea,select,button,a,.inst,.lcard,.scard,.jrow,[contenteditable]"))return;xclick(e.clientX,e.clientY)},true);
+
+  /* Synthwave: floating neon triangles and diamonds, laser streaks across the sky, neon ring when you click */
+  function synthFx(k){const o=xo;
+    while(o.a.length<12)o.a.push({x:rnd(0,W),y:rnd(0,H),vy:-rnd(.15,.5),vx:0,rot:rnd(0,6.28),vr:rnd(-.02,.02),s:rnd(8,18),c:Math.random()<.5?"#ff5fd2":"#5cf0ff",k:Math.floor(Math.random()*2)});
+    for(const p of o.a){p.rot+=p.vr*k;if(near(p.x,p.y,100)){const dx=p.x-M.x,dy=p.y-M.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*.4*k}p.vx*=Math.pow(.95,k);p.x+=p.vx*k;p.y+=p.vy*k;
+      if(p.y<-30){p.y=H+30;p.x=rnd(0,W)}else if(p.x<-30)p.x=W+30;else if(p.x>W+30)p.x=-30;
+      cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=.55;cx.strokeStyle=p.c;cx.lineWidth=1.6;cx.beginPath();
+      if(p.k){cx.moveTo(0,-p.s);cx.lineTo(p.s*.9,p.s*.7);cx.lineTo(-p.s*.9,p.s*.7)}else{cx.moveTo(0,-p.s);cx.lineTo(p.s,0);cx.lineTo(0,p.s);cx.lineTo(-p.s,0)}cx.closePath();cx.stroke();cx.restore()}
+    o.n-=k/60;if(o.n<=0){o.n=rnd(3,7);o.b.push({x:-40,y:rnd(H*.08,H*.5),vx:rnd(9,14),a:1,c:Math.random()<.5?"255,95,210":"92,240,255"})}
+    for(let i=o.b.length-1;i>=0;i--){const l=o.b[i];l.x+=l.vx*k;if(l.x>W+90){o.b.splice(i,1);continue}
+      const g=cx.createLinearGradient(l.x-90,l.y,l.x,l.y);g.addColorStop(0,"rgba("+l.c+",0)");g.addColorStop(1,"rgba("+l.c+",.9)");cx.strokeStyle=g;cx.lineWidth=2;cx.lineCap="round";cx.beginPath();cx.moveTo(l.x-90,l.y);cx.lineTo(l.x,l.y);cx.stroke()}}
+
+  /* Aurora: glowing orbs rising slowly through the lights; the mouse stirs them, click sends a shimmer ring */
+  function auroraFx(k){const o=xo,AC=XC.aurora;
+    while(o.a.length<24)o.a.push({x:rnd(0,W),y:rnd(0,H),vx:0,vy:-rnd(.1,.35),r:rnd(2,5),ph:rnd(0,6.28),c:AC[Math.floor(Math.random()*AC.length)]});
+    for(const p of o.a){p.ph+=.02*k;p.vx+=(Math.sin(p.ph)*.01-p.vx*.02)*k;if(near(p.x,p.y,110)){const dx=p.x-M.x,dy=p.y-M.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*.3*k;p.vy+=dy/d*.15*k}
+      p.vy+=(-.2-p.vy)*.02*k;p.x+=p.vx*k;p.y+=p.vy*k;if(p.y<-20){p.y=H+20;p.x=rnd(0,W)}if(p.x<-20)p.x=W+20;else if(p.x>W+20)p.x=-20;
+      const a=.35+.3*Math.sin(p.ph*2),g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*5);g.addColorStop(0,"rgba("+p.c+","+a+")");g.addColorStop(1,"rgba("+p.c+",0)");cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.r*5,0,6.283);cx.fill()}}
+
+  /* Glitch: faint falling 0/1 data columns, random flickering blocks, a trail of blocks behind a fast mouse, click scrambles a patch */
+  function glitchFx(k){const o=xo,cw=26,n=Math.ceil(W/cw);
+    while(o.a.length<n)o.a.push({y:rnd(-H,H),v:rnd(1.5,4),len:Math.floor(rnd(6,14))});
+    cx.font="12px monospace";
+    for(let i=0;i<o.a.length&&i<n;i++){const c=o.a[i];c.y+=c.v*k;if(c.y-c.len*14>H){c.y=rnd(-200,0);c.v=rnd(1.5,4);c.len=Math.floor(rnd(6,14))}
+      for(let j=0;j<c.len;j++){const yy=c.y-j*14;if(yy<-10||yy>H+10)continue;cx.fillStyle="rgba(0,229,255,"+(.3*(1-j/c.len))+")";cx.fillText(((i*13+Math.floor(yy/14))*2654435761>>>0)%2?"1":"0",i*cw+6,yy)}}
+    if(Math.random()<.06*k)o.b.push({x:rnd(0,W),y:rnd(0,H),w:rnd(20,160),h:rnd(2,12),life:rnd(3,9),c:Math.random()<.5?"0,229,255":"255,45,85"});
+    if(M.in&&Math.hypot(M.vx,M.vy)>14&&!blocked())o.b.push({x:M.x+rnd(-10,10),y:M.y+rnd(-10,10),w:rnd(10,40),h:rnd(3,8),life:rnd(6,14),c:"0,229,255"});
+    for(let i=o.b.length-1;i>=0;i--){const b=o.b[i];b.life-=k;if(b.life<=0){o.b.splice(i,1);continue}cx.fillStyle="rgba("+b.c+",.3)";cx.fillRect(b.x,b.y,b.w,b.h)}xcap(o.b,60)}
+
+  /* Tokyo Night: neon rain with ripples on the floor; the mouse pushes the wind, click = lightning */
+  function tokyoFx(k){const o=xo,n=Math.min(150,Math.round(W/8)),wind=Math.max(-6,Math.min(6,1.5+M.vx*.12));
+    while(o.a.length<n)o.a.push({x:rnd(0,W),y:rnd(-H,H),vy:rnd(11,18),l:rnd(10,22)});
+    cx.lineWidth=1;cx.lineCap="round";cx.strokeStyle="rgba(150,170,255,.38)";cx.beginPath();
+    for(const d of o.a){const dx=wind*d.vy/14;d.x+=dx*k;d.y+=d.vy*k;cx.moveTo(d.x,d.y);cx.lineTo(d.x-dx*d.l/d.vy*1.3,d.y-d.l);
+      if(d.y>H-rnd(0,8)){if(Math.random()<.5)o.c.push({x:d.x,y:H-2,r:1,a:.5,rip:1});d.y=rnd(-60,-5);d.x=rnd(-40,W+40)}}cx.stroke();
+    for(let i=o.c.length-1;i>=0;i--){const w=o.c[i];if(!w.rip)continue;w.r+=.7*k;w.a-=.03*k;if(w.a<=0){o.c.splice(i,1);continue}cx.strokeStyle="rgba(122,162,247,"+w.a+")";cx.beginPath();cx.ellipse(w.x,w.y,w.r*2.5,w.r*.7,0,0,6.283);cx.stroke()}xcap(o.c,60)}
+
+  /* Dracula: a pale moon and bats flapping across; they scatter from the mouse, click wakes more */
+  const bat=(x,y)=>({x:x==null?rnd(0,W):x,y:y==null?rnd(40,H*.5):y,by:0,vx:(Math.random()<.5?1:-1)*rnd(1,2.2),vy:0,ph:rnd(0,6.28),s:rnd(9,14)});
+  function batWing(s,f){cx.beginPath();cx.moveTo(0,-s*.2);cx.lineTo(s*1.8,-s*.9-f);cx.lineTo(s*1.3,-s*.1-f*.5);cx.lineTo(s*.9,s*.3);cx.lineTo(s*.45,0);cx.closePath();cx.fill();cx.stroke()}
+  function draculaFx(k){const o=xo;
+    cx.save();cx.globalAlpha=.3;cx.fillStyle="#f8f8f2";cx.beginPath();cx.arc(W-70,70,24,0,6.283);cx.fill();cx.fillStyle="rgba(33,34,44,.35)";cx.beginPath();cx.arc(W-78,64,5,0,6.283);cx.arc(W-62,80,3.5,0,6.283);cx.fill();cx.restore();
+    while(o.a.length<6)o.a.push(bat());
+    for(let i=0;i<o.a.length;i++){const b=o.a[i];b.ph+=.35*k;b.vy+=(Math.sin(b.ph*.4)*.05-b.vy*.05)*k;
+      if(near(b.x,b.y,120)){const dx=b.x-M.x,dy=b.y-M.y,d=Math.hypot(dx,dy)||1;b.vx+=dx/d*.35*k;b.vy+=dy/d*.35*k}
+      b.vx=Math.max(-4.5,Math.min(4.5,b.vx));if(Math.abs(b.vx)<1)b.vx+=Math.sign(b.vx||1)*.03*k;b.x+=b.vx*k;b.y+=b.vy*k;b.y=Math.max(10,Math.min(H-30,b.y));
+      if(b.x<-40)b.x=W+40;else if(b.x>W+40)b.x=-40;
+      cx.save();cx.translate(b.x,b.y);if(b.vx<0)cx.scale(-1,1);cx.fillStyle="#0b0813";cx.strokeStyle="rgba(189,147,249,.65)";cx.lineWidth=1;const f=Math.sin(b.ph)*b.s*.7;
+      batWing(b.s,f);cx.scale(-1,1);batWing(b.s,f);cx.scale(-1,1);cx.beginPath();cx.ellipse(0,0,b.s*.4,b.s*.6,0,0,6.283);cx.fill();cx.stroke();
+      cx.beginPath();cx.moveTo(-b.s*.3,-b.s*.45);cx.lineTo(-b.s*.2,-b.s*.9);cx.lineTo(0,-b.s*.5);cx.lineTo(b.s*.2,-b.s*.9);cx.lineTo(b.s*.3,-b.s*.45);cx.fill();cx.restore()}}
+
+  /* Crimson: embers rising from the bottom, blown around by the mouse; click throws a handful of sparks */
+  const ember=(x,y)=>({x:x==null?rnd(0,W):x,y:y==null?H+rnd(0,20):y,vx:rnd(-.3,.3),vy:-rnd(.6,1.8),r:rnd(1,2.6),ph:rnd(0,6.28)});
+  function crimsonFx(k){const o=xo,n=Math.min(100,Math.round(W/11));
+    while(o.a.length<n)o.a.push(ember(null,rnd(0,H)));
+    for(let i=0;i<o.a.length;i++){const p=o.a[i];p.ph+=.05*k;p.vx+=(Math.sin(p.ph)*.02-p.vx*.01)*k;
+      if(near(p.x,p.y,100)){p.vx+=M.vx*.06*k;p.vy+=M.vy*.04*k}p.vy+=(-1-p.vy)*.01*k;p.x+=p.vx*k;p.y+=p.vy*k;
+      if(p.y<-10||p.x<-20||p.x>W+20){o.a[i]=ember();continue}
+      const a=Math.min(1,p.y/(H*.7))*(.6+.4*Math.sin(p.ph*3)),g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);g.addColorStop(0,"rgba(255,150,80,"+a+")");g.addColorStop(1,"rgba(255,60,50,0)");cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.r*4,0,6.283);cx.fill()}}
+
+  /* Sunset: a low sun on the horizon and flapping birds that scatter from the mouse; click sends another bird */
+  const bird=(x,y)=>({x:x==null?rnd(-60,W):x,y:y==null?rnd(40,H*.5):y,vx:rnd(1.2,2.2),vy:0,ph:rnd(0,6.28),s:rnd(7,11)});
+  function sunsetFx(k){const o=xo;
+    cx.save();const g=cx.createRadialGradient(W*.5,H+30,10,W*.5,H+30,Math.max(180,W*.28));g.addColorStop(0,"rgba(255,190,110,.5)");g.addColorStop(.5,"rgba(255,122,89,.18)");g.addColorStop(1,"rgba(255,122,89,0)");cx.fillStyle=g;cx.fillRect(0,H*.4,W,H*.6);
+    cx.fillStyle="rgba(255,205,130,.55)";cx.beginPath();cx.arc(W*.5,H+30,80,Math.PI,0);cx.fill();cx.restore();
+    while(o.a.length<7)o.a.push(bird());
+    for(let i=0;i<o.a.length;i++){const b=o.a[i];b.ph+=.16*k;b.vy+=(Math.sin(b.ph*.3)*.02-b.vy*.03)*k;
+      if(near(b.x,b.y,110)){const dx=b.x-M.x,dy=b.y-M.y,d=Math.hypot(dx,dy)||1;b.vx+=dx/d*.3*k;b.vy+=dy/d*.3*k}
+      b.vx+=(1.6-b.vx)*.02*k;b.x+=b.vx*k;b.y+=b.vy*k;b.y=Math.max(20,Math.min(H-60,b.y));if(b.x>W+40){b.x=-40;b.y=rnd(40,H*.5)}else if(b.x<-60)b.x=W+40;
+      const f=Math.sin(b.ph)*b.s*.5;cx.strokeStyle="rgba(40,10,40,.75)";cx.lineWidth=1.6;cx.lineCap="round";cx.beginPath();cx.moveTo(b.x-b.s,b.y-f);cx.quadraticCurveTo(b.x-b.s*.5,b.y-b.s*.4-f*.3,b.x,b.y);cx.quadraticCurveTo(b.x+b.s*.5,b.y-b.s*.4-f*.3,b.x+b.s,b.y-f);cx.stroke()}}
+
+  /* Mocha: a little coffee cup in the corner with steam; steam also rises where you click, and the mouse scatters it */
+  function mochaFx(k){const o=xo,cxp=W-70,cyp=H-46;
+    cx.save();cx.globalAlpha=.85;cx.fillStyle="#f3e6d6";cx.beginPath();cx.moveTo(cxp-22,cyp);cx.lineTo(cxp+22,cyp);cx.quadraticCurveTo(cxp+20,cyp+32,cxp,cyp+32);cx.quadraticCurveTo(cxp-20,cyp+32,cxp-22,cyp);cx.fill();
+    cx.strokeStyle="#f3e6d6";cx.lineWidth=4;cx.beginPath();cx.arc(cxp+24,cyp+10,9,-1.2,1.2);cx.stroke();cx.fillStyle="#4a2e1c";cx.beginPath();cx.ellipse(cxp,cyp,22,5,0,0,6.283);cx.fill();cx.restore();
+    if(Math.random()<.12*k)o.a.push({x:cxp+rnd(-10,10),y:cyp-2,vx:rnd(-.15,.15),vy:-rnd(.4,.8),r:rnd(4,7),a:.3,ph:rnd(0,6.28)});
+    for(let i=o.a.length-1;i>=0;i--){const p=o.a[i];p.ph+=.04*k;p.vx+=(Math.sin(p.ph)*.015-p.vx*.01)*k;if(near(p.x,p.y,90)){p.vx+=M.vx*.08*k;p.vy+=M.vy*.04*k}
+      p.x+=p.vx*k;p.y+=p.vy*k;p.r+=.05*k;p.a-=.0022*k;if(p.a<=0||p.y<-20){o.a.splice(i,1);continue}
+      const g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,"rgba(255,240,225,"+p.a+")");g.addColorStop(1,"rgba(255,240,225,0)");cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}}
+
+  /* Sepia: a sunbeam falling in from the top left with dust floating in it; sweep the mouse to stir it, click for a puff */
+  const dust=(x,y)=>({x:x==null?rnd(0,W):x,y:y==null?rnd(0,H):y,vx:rnd(-.1,.1),vy:rnd(.03,.2),r:rnd(.8,2),ph:rnd(0,6.28),a:rnd(.3,.7)});
+  function sepiaFx(k){const o=xo;
+    cx.save();const g=cx.createLinearGradient(0,0,W*.6,H*.8);g.addColorStop(0,"rgba(255,225,150,.22)");g.addColorStop(1,"rgba(255,225,150,0)");cx.fillStyle=g;cx.beginPath();cx.moveTo(W*.05,0);cx.lineTo(W*.4,0);cx.lineTo(W*.95,H);cx.lineTo(W*.45,H);cx.closePath();cx.fill();cx.restore();
+    const n=Math.min(70,Math.round(W/16));while(o.a.length<n)o.a.push(dust());
+    cx.fillStyle="#b98a3e";
+    for(let i=0;i<o.a.length;i++){const p=o.a[i];p.ph+=.015*k;p.vx+=(Math.sin(p.ph)*.01-p.vx*.02)*k;if(near(p.x,p.y,90)){const dx=p.x-M.x,dy=p.y-M.y,d=Math.hypot(dx,dy)||1;p.vx+=(dx/d*.5+M.vx*.06)*k;p.vy+=(dy/d*.3+M.vy*.04)*k}
+      p.vy+=(.1-p.vy)*.03*k;p.x+=p.vx*k;p.y+=p.vy*k;if(p.y>H+8||p.x<-10||p.x>W+10){o.a[i]=dust(null,-5);continue}
+      cx.globalAlpha=p.a*(.6+.4*Math.sin(p.ph*3));cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}cx.globalAlpha=1}
+
+  const XF={space:spaceFx,ocean:oceanFx,forest:forestFx,sakura:sakuraFx};
+  for(const [m,f] of Object.entries({synthwave:synthFx,aurora:auroraFx,glitch:glitchFx,tokyo:tokyoFx,dracula:draculaFx,crimson:crimsonFx,sunset:sunsetFx,mocha:mochaFx,sepia:sepiaFx}))XF[m]=k=>{f(k);bursts(k)};
+
   /* menus / dropdowns / panels that sit above the page must never have snow drawn over them: punch their area out of the canvas */
   const MENUQ=".dd-list,.pop,.psub,.tpan,.toast,[role=menu],[role=listbox]";
   function cutMenus(){document.querySelectorAll(MENUQ).forEach(el=>{const b=el.getBoundingClientRect();if(b.width<2||b.height<2)return;const cs=getComputedStyle(el);if(cs.visibility==="hidden"||cs.display==="none"||+cs.opacity<.05)return;cx.clearRect(b.left-1,b.top-1,b.width+2,b.height+2)})}
-  function loop(ts){raf=requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||.016),k=dt*60;last=ts;t+=dt;frame++;
+  function loop(ts){raf=requestAnimationFrame(loop);if(ts-last<30)return;const dt=Math.min(.05,(ts-last)/1000||.016),k=dt*60;last=ts;t+=dt;frame++;
     M.vx*=Math.pow(.8,k);M.vy*=Math.pow(.8,k);if(!mode)return;if(frame%2===0||!mainR)refreshCards();if(!mainR)return;
-    cx.clearRect(0,0,W,H);mode==="christmas"?christmas(k):halloween(k);cutMenus()}
+    cx.clearRect(0,0,W,H);(mode==="christmas"?christmas:mode==="halloween"?halloween:XF[mode])(k);cutMenus()}
   const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);cv.style.display="none";closePop()};
 
   /* Glitch: now and then the whole page tears for a moment (see html.glx in the CSS) */
@@ -852,11 +1147,12 @@ const FX=(()=>{
   /* called when the theme, the animation switch or the page changes */
   function sync(){cfg();
     const th=R.dataset.theme||"",page=typeof S==="object"?S.page:"",animOn=(S.settings&&S.settings.animations)!==false&&!document.hidden&&document.hasFocus()&&innerWidth>0&&innerHeight>0,
-      f=/^christmas/.test(th)?"christmas":/^halloween/.test(th)?"halloween":null,want=animOn&&f&&(page==="home"||page==="lib"||page==="servers")?f:null;
+      f=/^christmas/.test(th)?"christmas":/^halloween/.test(th)?"halloween":FXT[th]||null,want=animOn&&f&&(page==="home"||page==="lib"||page==="servers")?f:null;
     dark=/dark$/.test(th)||!/light$/.test(th);
-    if(f!==fam){fam=f;flakes=[];puffs=[];motes=[];wsp=[];men=[];ground=new Float32Array(0);cardSnow=new Map();slabs=[];chunks=[];treeS=[];plow=null;closePop();schedPlow();webT0=performance.now()}
+    if(f!==fam){fam=f;xreset();flakes=[];puffs=[];motes=[];wsp=[];men=[];ground=new Float32Array(0);cardSnow=new Map();slabs=[];chunks=[];treeS=[];plow=null;closePop();schedPlow();webT0=performance.now()}
     mode=want;R.dataset.fx=want?"on":"off";
     if(want==="christmas"&&rclick&&!hinted){hinted=true;try{if(!localStorage.getItem("orbit_snowman")){localStorage.setItem("orbit_snowman","1");setTimeout(()=>toast("Right-click to build a snowman, then click it to dress it up. Drag through it to knock it down.",7000),1500)}}catch(e){}}
+if(want&&HINTS[want]&&!UF()["hint_"+want]){const w=want;ufSet({["hint_"+w]:true});setTimeout(()=>toast(HINTS[w],7000),1500)}
 glitch(animOn&&th==="glitch");
     if(!mode){stop();return}
     cv.style.display="block";resize();if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
@@ -866,7 +1162,7 @@ glitch(animOn&&th==="glitch");
   const upd=()=>{const p=document.hidden||!document.hasFocus()||innerWidth<=0||innerHeight<=0||window.__orbBat===true;if(p===was)return;was=p;
     window.__orbPaused=p;if(p)R.setAttribute("data-paused","");else R.removeAttribute("data-paused");try{if(S&&S.settings)applyLook();else FX.sync()}catch(e){}};
   ["blur","focus","pageshow","resize"].forEach(e=>addEventListener(e,upd));document.addEventListener("visibilitychange",upd);
-  setInterval(upd,400);upd()})();
+  setInterval(upd,2000);upd()})();
 
 /* Battery saver: theme animations pause while the laptop runs on battery at 50% or less (switch in Settings > Appearance; default on) */
 /* small UI flags (tour seen, pins, ...) are kept in Orbit's settings file; localStorage would be lost because the port changes every launch */
@@ -982,12 +1278,13 @@ function shDraw(){
 function shView(l,n){
   const x=l[n];if(!x)return closeOver();
   ov().innerHTML=(`<div class="lbx" id="lbx"><img src="${shUrl(x)}" alt="${esc(x.file)}">
-   <div class="bar"><span>${esc(x.inst)} · ${new Date(x.t*1000).toLocaleString()} · ${(x.size/1048576).toFixed(1)} MB</span><button class="btn" id="lbo">${ic("folder","sm")}Open folder</button><button class="btn" id="lbd">${ic("trash","sm")}Delete</button><button class="btn" id="lbc">${ic("x","sm")}Close</button></div>
+   <div class="bar"><span>${esc(x.inst)} · ${new Date(x.t*1000).toLocaleString()} · ${(x.size/1048576).toFixed(1)} MB</span><button class="btn" id="lbcp">${ic("copy","sm")}Copy image</button><button class="btn" id="lbo">${ic("folder","sm")}Open folder</button><button class="btn" id="lbd">${ic("trash","sm")}Delete</button><button class="btn" id="lbc">${ic("x","sm")}Close</button></div>
    ${n>0?`<button class="ar2" id="lbp" style="left:18px" aria-label="Previous">${ic("back")}</button>`:""}${n<l.length-1?`<button class="ar2" id="lbn" style="right:18px" aria-label="Next">${ic("fwd")}</button>`:""}</div>`);
   const go2=d=>shView(l,n+d);
   $("#lbx").onmousedown=e=>{if(e.target.id==="lbx")closeOver()};$("#lbc").onclick=closeOver;
   if($("#lbp"))$("#lbp").onclick=()=>go2(-1);if($("#lbn"))$("#lbn").onclick=()=>go2(1);
   document.onkeydown=e=>{if(e.key==="Escape")closeOver();else if(e.key==="ArrowLeft"&&n>0)go2(-1);else if(e.key==="ArrowRight"&&n<l.length-1)go2(1)};
+  $("#lbcp").onclick=async()=>{try{const b=await(await fetch(shUrl(x))).blob();const png=b.type==="image/png"?b:await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);c.toBlob(r=>r?res(r):rej(),"image/png")};im.onerror=rej;im.src=URL.createObjectURL(b)});await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);toast("Image copied",1800)}catch(e){toast("Couldn't copy the image",3000)}};
   $("#lbo").onclick=()=>api(`/screenshots/${x.iid}/open`,"POST").catch(e=>toast(e.message));
   $("#lbd").onclick=async()=>{if(!await confirmBox({title:"Delete screenshot?",body:`${x.file} will be deleted. This can't be undone.`,ok:"Delete",danger:true}))return;
     try{await api(`/screenshots/${encodeURIComponent(x.iid)}/img?f=${encodeURIComponent(x.path)}`,"DELETE")}catch(e){return toast(e.message)}
@@ -1048,11 +1345,11 @@ async function play(id,opts={}){
   try{const r=await api(`/instances/${id}/play`,"POST",opts);S.run[r.run||id]=r;updateRunUI();pollRun()}catch(e){toast(e.message,9000)}
 }
 async function stopGame(id,run){try{await api(`/instances/${id}/stop`,"POST",run?{run}:{})}catch(e){toast(e.message)}pollRun()}
-function updateRunUI(){pillUpdate();document.querySelectorAll("[data-pw]").forEach(w=>bindPlay(w.parentElement))}
+function updateRunUI(){pillUpdate();try{const n=Object.entries(S.run).filter(([,x])=>["installing","running"].includes(x.status)).map(([id])=>(S.instances.find(i=>i.id===id)||{}).name).filter(Boolean);document.title=n.length?`Orbit - ${n.length>1?n.length+" running":"Playing "+n[0]}`:"Orbit"}catch(e){}document.querySelectorAll("[data-pw]").forEach(w=>bindPlay(w.parentElement))}
 let pollT=null;
 function pollRun(){
   if(pollT)return;
-  const tick=async()=>{try{
+  const tick=async()=>{if(document.hidden)return;try{
     const r=(await api("/launch-status")).running;let finished=false;
     for(const id of Object.keys(S.run)){if(!r[id]&&ACTIVE.includes(S.run[id].status)){
       const x=S.run[id],extra=x.iid&&x.iid!==id;
@@ -1094,8 +1391,18 @@ function popMenu(btn,items,at){
   setTimeout(()=>document.addEventListener("mousedown",function f(e){if(!e.target.closest(".pop")){closePops();document.removeEventListener("mousedown",f)}}),0);
 }
 addEventListener("keydown",e=>{if(e.key==="Escape")closePops()});
-const instMenu=(btn,i)=>popMenu(btn,[["Open folder","folder",0,()=>openInst(i)],["Groups...","newgroup",0,()=>groupsModal(i)],["Export modpack","upload",0,()=>exportModal(i)],["Use in TLauncher","box",0,()=>tlExport(i)],["Delete","trash",1,()=>delInst(i)]]);
-async function delInst(i){if(await confirmBox({title:"Delete instance?",body:`"${i.name}" and everything in it (worlds, mods, settings) will be deleted. This can't be undone.`,ok:"Delete",danger:true})){try{await api("/instances/"+i.id,"DELETE");if(S.page==="inst")go("home");else{S.instances=(await api("/instances")).instances;await load(S.page,S.inst)}}catch(e){toast(e.message)}}}
+const instMenu=(btn,i,page)=>{const pg=page&&S.detail&&S.detail.id===i.id;
+  popMenu(btn,[
+    ...(pg?[["Match with Modrinth","search",0,()=>job("relink",{},"Checking Modrinth...")],null]:[]),
+    ["Open folder","folder",0,()=>openInst(i)],["Groups...","newgroup",0,()=>groupsModal(i)],null,
+    ["Desktop shortcut...","link",0,()=>shortcutModal(i)],null,
+    ...(pg?[["Export mod list","copy",0,()=>modListModal(i,S.detail.content)]]:[]),["Export modpack","upload",0,()=>exportModal(i)],["Export with code","upload",0,()=>shareModal(i)],null,
+    ["Compare with...","swap",0,()=>compareModal(i)],null,
+    ["Delete","trash",1,()=>delInst(i)]])};
+const keepDays=()=>{const n=S.settings&&S.settings.trash_days;return n==null?7:+n};
+async function delInst(i){const dy=keepDays();if(!await confirmBox({title:"Delete instance?",body:dy?`"${i.name}" moves to the recycle bin and is removed for good after ${dy} day${dy===1?"":"s"}. You can restore it until then from Settings > Disk & recycle bin.`:`"${i.name}" and everything in it (worlds, mods, settings) will be deleted. This can't be undone.`,ok:"Delete",danger:true}))return;
+  try{const r=await api("/instances/"+i.id,"DELETE");if(S.page==="inst")go("home");else{S.instances=(await api("/instances")).instances;await load(S.page,S.inst)}
+    if(r.trashed)toastUndo(`Deleted ${i.name}`,"Undo",async()=>{try{await api("/trash/restore","POST",{kind:"instance",key:r.key});S.instances=(await api("/instances")).instances;toast(`Restored ${i.name}`,3000);await load(S.page==="inst"?"home":S.page,S.inst)}catch(e){toast(e.message,6000)}})}catch(e){toast(e.message)}}
 const openInst=i=>api(`/instances/${i.id}/open`,"POST").catch(e=>toast(e.message));
 function addContent(d){const van=d.loader==="vanilla";S.bt=d.id;S.bsrv=null;S.bsrvT=null;S.start=false;S.br.mc=d.mc;S.br.loader=van?"":d.loader;S.br.page=1;if(S.br.type==="modpack"||(van&&S.br.type==="mod"))S.br.type=van?"resourcepack":"mod";go("browse")}
 async function dupInst(i){try{const d=await api(`/instances/${i.id}/duplicate`,"POST",{});S.instances=(await api("/instances")).instances;await load(S.page,S.inst);toast(`Created ${d.name}`,3000)}catch(e){toast(e.message,6000)}}
@@ -1104,7 +1411,7 @@ async function setInstIcon(i,make){try{await make();S.instances=(await api("/ins
 function pickIcon(i){const f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=()=>{if(f.files[0])setInstIcon(i,async()=>uploadIcon(i.id,await fileBlob(f.files[0])))};f.click()}
 const iconItems=i=>[["Upload image...","upload",0,()=>pickIcon(i)],["Randomize","refresh",0,()=>setInstIcon(i,async()=>uploadIcon(i.id,await svgBlob(genSvg({shape:rnd(Object.keys(SHAPES)),hue:rnd(HUES.filter(h=>h>=0)),bg:rnd(["dark","dark","tint"])}))))],...(i.icon?[["Remove icon","trash",0,()=>setInstIcon(i,()=>resetIcon(i.id))]]:[])];
 const jumpMenu=(btn,i,at)=>popMenu(btn,[["Play","play","accent",()=>play(i.id)],null,["View instance","box",0,()=>go("inst",i.id)],["Open folder","folder",0,()=>openInst(i)]],at);
-const libMenu=(btn,i,at)=>popMenu(btn,[["Play","play","accent",()=>play(i.id)],[getPins().includes(i.id)?"Remove from favorites":"Add to favorites","star",0,()=>{setPin(i.id);libDraw()}],null,["Add content","plus",0,()=>addContent(i)],null,["View instance","box",0,()=>go("inst",i.id)],["Duplicate instance","copy",0,()=>dupInst(i)],["Open folder","folder",0,()=>openInst(i)],["Copy path","link",0,()=>copyPath(i)],["Edit icon","image",0,iconItems(i)],null,["Delete","trash",1,()=>delInst(i)]],at);
+const libMenu=(btn,i,at)=>popMenu(btn,[["Play","play","accent",()=>play(i.id)],[getPins().includes(i.id)?"Remove from favorites":"Add to favorites","star",0,()=>{setPin(i.id);libDraw()}],null,["Add content","plus",0,()=>addContent(i)],null,["View instance","box",0,()=>go("inst",i.id)],["Duplicate instance","copy",0,()=>dupInst(i)],["Open folder","folder",0,()=>openInst(i)],["Copy path","link",0,()=>copyPath(i)],["Desktop shortcut...","link",0,()=>shortcutModal(i)],["Edit icon","image",0,iconItems(i)],null,["Delete","trash",1,()=>delInst(i)]],at);
 const dur=s=>s<90?`${s} seconds`:s<5400?`${Math.round(s/60)} minutes`:`${(s/3600).toFixed(1)} hours`;
 const playedAgo=ts=>ts?ago(new Date(ts*1000).toISOString()):"Never played";
 const PIX={
@@ -1238,11 +1545,11 @@ const vcmp=(a,b)=>{const x=a.split(/[.\-]/).map(n=>parseInt(n)||0),y=b.split(/[.
 function libFilters(){
   const L=S.lib,f=$("#lf");if(!f)return;
   const chips=[...L.loader.map(v=>["loader",v,LOADERS[v]||v]),...L.mc.map(v=>["mc",v,v])];
-  f.innerHTML=`<label class="selw">${ic("sort","sm")}<select id="so" aria-label="Sort by">${[["name","Name"],["new","Newest"],["played","Last played"]].map(([k,v])=>`<option value="${k}" ${L.sort===k?"selected":""}>${v}</option>`).join("")}</select>${ic("chev","sm")}</label>
+  f.innerHTML=`<label class="selw">${ic("sort","sm")}<select id="so" aria-label="Sort by">${[["name","Name"],["new","Newest"],["played","Last played"],["most","Most played"]].map(([k,v])=>`<option value="${k}" ${L.sort===k?"selected":""}>${v}</option>`).join("")}</select>${ic("chev","sm")}</label>
    <label class="selw">${ic("lib","sm")}<select id="sg" aria-label="Group by">${[["custom","Custom group"],["loader","Loader"],["mc","Game version"],["none","None"]].map(([k,v])=>`<option value="${k}" ${L.group===k?"selected":""}>${v}</option>`).join("")}</select>${ic("chev","sm")}</label>
    <span class="vsep"></span><button class="ib" id="ff" aria-label="Filter">${ic("filter","sm")}</button><button class="btn sm" id="af">${ic("plus","sm")}Add filter</button>
    ${chips.map(([k,v,l])=>`<button class="fchip" data-fk="${k}" data-fv="${esc(v)}" title="Remove filter">${esc(l)}${ic("x","sm")}</button>`).join("")}`;
-  $("#so").onchange=e=>{L.sort=e.target.value;libDraw()};$("#sg").onchange=e=>{L.group=e.target.value;libDraw()};
+  $("#so").onchange=e=>{L.sort=e.target.value;ufSet({lib:{sort:L.sort,group:L.group}});libDraw()};$("#sg").onchange=e=>{L.group=e.target.value;ufSet({lib:{sort:L.sort,group:L.group}});libDraw()};
   const tg=(k,v)=>{const a=L[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);libFilters();libDraw()};
   const menu=e=>{const ls=[...new Set(S.instances.map(i=>i.loader))].sort(),vs=[...new Set(S.instances.map(i=>i.mc))].sort(vcmp).reverse();
     const items=[...ls.map(l=>[esc(LOADERS[l]||l),L.loader.includes(l)?"check":"plus",0,()=>tg("loader",l)]),...vs.map(v=>["Minecraft "+esc(v),L.mc.includes(v)?"check":"plus",0,()=>tg("mc",v)])];
@@ -1251,10 +1558,10 @@ function libFilters(){
   f.querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>tg(b.dataset.fk,b.dataset.fv));
 }
 function libDraw(){
-  const L=S.lib,box=$("#lg");if(!box)return;S.ls=$("#ls").value;const q=S.ls.toLowerCase(),key=i=>i.last_played||0;
+  const L=S.lib,box=$("#lg");if(!box)return;if(!S.diskBusy&&(!S.diskAt||Date.now()-S.diskAt>3e5)){S.diskBusy=1;api("/disk").then(u=>{S.disk=Object.fromEntries(u.instances.map(x=>[x.id,x.total]));S.diskAt=Date.now()}).catch(()=>{S.diskAt=Date.now()}).finally(()=>{S.diskBusy=0;if($("#lg"))libDraw()})}S.ls=$("#ls").value;const q=S.ls.toLowerCase(),key=i=>i.last_played||0;
   const filtering=!!(q||L.loader.length||L.mc.length);
   let l=S.instances.filter(i=>i.name.toLowerCase().includes(q)&&(!L.loader.length||L.loader.includes(i.loader))&&(!L.mc.length||L.mc.includes(i.mc)));
-  l.sort(L.sort==="name"?(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}):L.sort==="new"?(a,b)=>b.created-a.created:(a,b)=>key(b)-key(a));
+  l.sort(L.sort==="name"?(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}):L.sort==="new"?(a,b)=>b.created-a.created:L.sort==="most"?(a,b)=>(b.played||0)-(a.played||0):(a,b)=>key(b)-key(a));
   const pins=getPins();l.sort((a,b)=>pins.includes(b.id)-pins.includes(a.id));   /* pinned first (the sort is stable) */
   let secs;
   if(L.group==="none")secs=[{name:null,items:l}];
@@ -1536,27 +1843,27 @@ async function customStep(){
 /* ---------- instance page ---------- */
 function rInst(m){
   const d=S.detail,tab=S.itab;
-  const tabs=[["content","Content","box"],["files","Files","folder"],["worlds","Worlds","globe"],["logs","Logs","log"]];
+  const tabs=[["content","Content","box"],["worlds","Worlds","globe"],["backups","Backups","hist"],["files","Files","folder"],["logs","Logs","log"]];
   m.innerHTML=`<div class="dcol"><div class="ihead">${itile(d)}<div class="grow"><h1>${esc(d.name)}</h1><div class="m2">${ic("box","sm")}${LOADERS[d.loader]} ${esc(d.mc)}${d.played?`<i></i>${ic("clock","sm")}${dur(d.played)}`:""}<i></i>${ic("hist","sm")}${d.last_played?"Last played "+esc(playedAgo(d.last_played).toLowerCase()):"Never played"}</div></div>
    <span class="pw" data-pw="${esc(d.id)}"></span><button class="ib sq" id="cfg" aria-label="Instance settings" title="Instance settings">${ic("set")}</button><button class="ib" id="mn" aria-label="More">${ic("dots")}</button></div>
-   <div class="ptabs">${tabs.map(([k,l,i])=>`<button data-it="${k}" class="${tab===k?"on":""}"><span class="ti">${ic(i,"sm")}${l}</span></button>`).join("")}</div><div id="tabbody"></div></div><aside class="fcol">${accountCard()}</aside>`;
+   <div class="ptabs">${tabs.map(([k,l,i])=>`<button data-it="${k}" class="${tab===k?"on":""}"><span class="ti">${ic(i,"sm")}${l}</span></button>`).join("")}</div><div id="tabbody"></div></div><aside class="fcol">${accountCard()}${sideHtml()}</aside>`;
   m.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>{S.itab=b.dataset.it;S.fpath="";rInst(m)});
-  $("#cfg").onclick=()=>instSettings(d);$("#mn").onclick=e=>instMenu(e.currentTarget,d);
-  bindPlay(m);bindAcc(m);
-  ({content:tContent,files:tFiles,worlds:tWorlds,logs:tLogs})[tab]($("#tabbody"),d);
+  $("#cfg").onclick=()=>instSettings(d);$("#mn").onclick=e=>instMenu(e.currentTarget,d,true);
+  bindPlay(m);bindAcc(m);bindSide(m,d);
+  ({content:tContent,files:tFiles,worlds:tWorlds,logs:tLogs,backups:(b,d)=>backupsPanel(b,instBase(d.id),{})})[tab]($("#tabbody"),d);
 }
-function updateModal(d,list=S.upd.list||[],run=k=>job("update",{keys:k},"Updating...")){
+function updateModal(d,list=S.upd.list||[],run=(k,o={})=>job("update",{keys:k,...o},"Updating...")){
   if(!list.length)return;
   openOver(`<div class="modal-bg"><div class="modal" style="width:823px;max-width:96vw"><div class="row c" style="margin-bottom:16px"><h2 class="grow" style="margin:0">Update projects</h2><button class="xb" id="ux" aria-label="Close">${ic("x")}</button></div>
   <div class="tbl utbl" style="max-height:434px;overflow-y:auto"><div class="tr h"><input type="checkbox" id="ua" checked aria-label="Select all"><span>Project</span><span>Current version / New version</span><span style="text-align:right">Changelog</span></div>
   ${list.map(u=>`<div class="tr"><input type="checkbox" data-uk="${esc(u.key)}" checked aria-label="Update ${esc(u.title)}"><div class="pj">${tile(u.title,u.icon_url)}<div class="nm" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.title)}</div></div><div class="vsn"><span class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%">${esc(u.current)}</span>${ic("fwd","sm")}<b>${esc(u.new)}</b></div><div style="text-align:right"><button class="btn sm" data-ul="${esc(u.key)}">View</button></div></div>`).join("")}</div>
-  <div class="gap" style="justify-content:space-between;margin-top:18px;align-items:center"><span class="meta">We can't guarantee updates are safe for your worlds. Review the changelogs and consider a backup.</span><span class="gap"><button class="btn" id="uc">${ic("x","sm")}Cancel</button><button class="btn brand" id="uo"></button></span></div></div></div>`);
+  <div class="gap" style="justify-content:space-between;margin-top:18px;align-items:center"><span style="display:flex;flex-direction:column;gap:6px"><label class="tog" style="margin:0"><input type="checkbox" id="usn" checked> Save a snapshot first, so I can undo</label><label class="tog" style="margin:0;padding-left:26px"><input type="checkbox" id="usw"> Include worlds in the snapshot</label><span class="meta">Updates can break mods or worlds. With a snapshot, one click puts everything back.</span></span><span class="gap"><button class="btn" id="uc">${ic("x","sm")}Cancel</button><button class="btn brand" id="uo"></button></span></div></div></div>`);
   const ks=()=>[...ov().querySelectorAll("[data-uk]:checked")].map(x=>x.dataset.uk);
   const cnt=()=>{const n=ks().length;$("#uo").disabled=!n;$("#uo").innerHTML=`${ic("dl","sm")}Update ${n} project${n===1?"":"s"}`;$("#ua").checked=n===list.length};
   ov().querySelectorAll("[data-uk]").forEach(x=>x.onchange=cnt);$("#ua").onchange=e=>{ov().querySelectorAll("[data-uk]").forEach(x=>x.checked=e.target.checked);cnt()};
   ov().querySelectorAll("[data-ul]").forEach(b=>b.onclick=()=>{const u=list.find(x=>x.key===b.dataset.ul);if(u)showChangelog(`${u.title} ${u.new}`,u.changelog,u.url)});
   $("#ux").onclick=$("#uc").onclick=closeOver;cnt();
-  $("#uo").onclick=()=>{const k=ks();closeOver();run(k)};
+  $("#uo").onclick=()=>{const k=ks(),o={snapshot:$("#usn").checked,worlds:$("#usn").checked&&$("#usw").checked};closeOver();run(k,o)};
 }
 async function versionModal(d,x){
   openOver(`<div class="modal-bg"><div class="modal" style="width:640px;max-width:96vw"><div class="row c" style="margin-bottom:7px"><h2 class="grow" style="margin:0">${esc(x.title)} versions</h2><button class="xb" id="vx" aria-label="Close">${ic("x")}</button></div>
@@ -1570,11 +1877,12 @@ async function versionModal(d,x){
 function instSettings(d,sec="general"){
   const c=d.cfg||{};
   openOver(`<div class="modal-bg"><div class="smodal" role="dialog" aria-label="Instance settings" style="height:731px"><div class="shead"><h2>${esc(d.name)} <span class="meta" style="font-size:17px;font-weight:500">&rsaquo; Settings</span></h2><button class="xb" id="sx" aria-label="Close">${ic("x")}</button></div>
-  <div class="sbody"><div class="snav">${[["general","General","info"],["installation","Installation","set"]].map(([k,t,i])=>`<button data-sec="${k}" class="${k===sec?"on":""}">${ic(i,"sm")}${t}</button>`).join("")}</div><div class="spane" id="sp"></div></div></div></div>`);
+  <div class="sbody"><div class="snav">${[["general","General","info"],["installation","Installation","set"],["profiles","Profiles & snapshots","hist"]].map(([k,t,i])=>`<button data-sec="${k}" class="${k===sec?"on":""}">${ic(i,"sm")}${t}</button>`).join("")}</div><div class="spane" id="sp"></div></div></div></div>`);
   $("#sx").onclick=closeOver;
   ov().querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>instSettings(d,b.dataset.sec));
   const p=$("#sp");
   if(sec==="installation")return instInstall(p,d);
+  if(sec==="profiles")return instProfiles(p,d);
   p.innerHTML=`<h3>General</h3>
   <div class="field"><label class="l">Icon</label><div id="sied"></div></div>
   <div class="field"><label class="l">Name</label><input type="text" id="in" maxlength="48" value="${esc(d.name)}"></div>
@@ -1588,6 +1896,20 @@ function instSettings(d,sec="general"){
     S.detail=await api(`/instances/${d.id}/config`,"POST",{name:$("#in").value,memory:$("#im").value.trim(),jvm_args:$("#ij").value,java_path:$("#ijp").value.trim()});
     if(ir&&ir.set)S.detail=await uploadIcon(d.id,ir.set);else if(ir&&ir.reset)S.detail=await resetIcon(d.id);
     closeOver();S.instances=(await api("/instances")).instances;nav();render()}catch(e){toast(e.message,6000)}};
+}
+async function instProfiles(p,d){
+  p.innerHTML=`<h3>Mod profiles</h3><div class="d">Save which mods are switched on, then switch between sets (like "Performance only" and "Full pack") without duplicating the instance. Mods installed later are left as they are.</div><div id="pfl"><span class="spin"></span></div>
+  <h3 style="margin-top:27px">Snapshots</h3><div class="d">Copies of your mods, packs and shaders taken before updates. Restore one to undo an update.</div><div><button class="btn" id="psn">${ic("hist","sm")}Open snapshots</button></div>
+  <h3 style="margin-top:27px">Compare</h3><div class="d">See which mods, packs and settings differ between this instance and another one.</div><div><button class="btn" id="pcmp">${ic("swap","sm")}Compare with...</button></div>`;
+  $("#pcmp").onclick=()=>compareModal(d);
+  $("#psn").onclick=()=>instSnap(d);
+  const draw=async()=>{const box=$("#pfl");if(!box)return;let r;try{r=await api(instBase(d.id)+"/profiles")}catch(e){box.innerHTML=`<div class="note">${esc(e.message)}</div>`;return}
+    S.prof=r;
+    box.innerHTML=(r.profiles.length?r.profiles.map(x=>`<div class="crow"><span class="grow">${esc(x.name)}${x.current?'<span class="badge">In use</span>':""}</span>${x.current?"":`<button class="btn" data-pa="${esc(x.name)}">Switch to this</button>`}<button class="ib" data-pd="${esc(x.name)}" aria-label="Delete ${esc(x.name)}" title="Delete">${ic("trash","sm")}</button></div>`).join(""):'<div class="meta" style="margin-bottom:8px">No profiles yet.</div>')+`<div style="margin-top:12px"><button class="btn" id="pfs">${ic("plus","sm")}Save current mods as a profile</button></div>`;
+    box.querySelectorAll("[data-pa]").forEach(b=>b.onclick=async()=>{fbusy(b);try{const q=await api(instBase(d.id)+"/profiles/apply","POST",{name:b.dataset.pa});S.detail=q.detail;toast(q.changed?`Switched to "${b.dataset.pa}" (${q.changed} change${q.changed===1?"":"s"})`:"Already in use",3500);render()}catch(e){toast(e.message,6000)}draw()});
+    box.querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Delete profile?",body:`"${b.dataset.pd}" is deleted. Your mods are not touched.`,ok:"Delete",danger:true}))return;try{await api(instBase(d.id)+"/profiles/delete","POST",{name:b.dataset.pd})}catch(e){toast(e.message)}draw()});
+    $("#pfs").onclick=async()=>{const n=await askText("Save a profile","Name, e.g. Performance only","","Save");if(!n)return;try{const q=await api(instBase(d.id)+"/profiles/save","POST",{name:n});toast(`Saved "${n}": ${q.enabled} on, ${q.disabled} off`,4000)}catch(e){toast(e.message,6000)}draw()}};
+  draw();
 }
 function instInstall(p,d){
   const busy=(S.run[d.id]||{}).status;const locked=ACTIVE.includes(busy)||runsOf(d.id).length>0;
@@ -1660,25 +1982,30 @@ function loadUpdates(d,box){
   api(`/instances/${d.id}/updates`).then(r=>{if(S.upd.sig!==sig)return;S.upd.list=r.updates;if(S.page==="inst"&&S.itab==="content"&&box.isConnected)tContent(box,S.detail||d)}).catch(()=>{});
 }
 function tContent(box,d){
-  loadUpdates(d,box);
+  loadUpdates(d,box);loadExtras(d,box);
   const UPD=Object.fromEntries((S.upd.list||[]).map(u=>[u.key,u]));
   const c=d.content,counts={all:c.length};c.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);
   if(!counts[S.ct])S.ct="all";
-  const list=c.filter(x=>(S.ct==="all"||x.type===S.ct)&&x.title.toLowerCase().includes(S.cq.toLowerCase())).sort((a,b)=>S.cs==="za"?b.title.localeCompare(a.title):a.title.localeCompare(b.title));
-  box.innerHTML=`<div class="tools"><div class="sbar">${ic("search")}<input type="text" id="cs" placeholder="Search ${c.length} project${c.length===1?"":"s"}..." value="${esc(S.cq)}"></div><button class="btn brand" id="add">${ic("compass","sm")}Browse content</button></div>
-  <div class="fl"><select class="sel" id="csort"><option value="az" ${S.cs!=="za"?"selected":""}>Name (A-Z)</option><option value="za" ${S.cs==="za"?"selected":""}>Name (Z-A)</option></select>
+  const cf=S.cf||"",nUpd=c.filter(x=>UPD[x.key]).length,nOff=c.filter(x=>x.disabled).length,nDep=c.filter(x=>!x.explicit).length;
+  const cmp={za:(a,b)=>b.title.localeCompare(a.title),src:(a,b)=>String(a.source).localeCompare(String(b.source))||a.title.localeCompare(b.title),off:(a,b)=>(b.disabled?1:0)-(a.disabled?1:0)||a.title.localeCompare(b.title)}[S.cs]||((a,b)=>a.title.localeCompare(b.title));
+  const list=c.filter(x=>(S.ct==="all"||x.type===S.ct)&&x.title.toLowerCase().includes(S.cq.toLowerCase())&&(cf==="upd"?!!UPD[x.key]:cf==="off"?!!x.disabled:cf==="dep"?!x.explicit:true)).sort(cmp);
+  box.innerHTML=`${snapBanner()}<div class="tools"><div class="sbar">${ic("search")}<input type="text" id="cs" placeholder="Search ${c.length} project${c.length===1?"":"s"}..." value="${esc(S.cq)}"></div><button class="btn brand" id="add">${ic("compass","sm")}Browse content</button></div>
+  <div class="fl"><select class="sel" id="csort"><option value="az" ${S.cs!=="za"?"selected":""}>Name (A-Z)</option><option value="za" ${S.cs==="za"?"selected":""}>Name (Z-A)</option><option value="src" ${S.cs==="src"?"selected":""}>Source</option><option value="off" ${S.cs==="off"?"selected":""}>Disabled first</option></select>
   ${["all",...Object.keys(TYPES)].filter(k=>counts[k]).map(k=>`<button class="chp ${S.ct===k?"on":""}" data-t="${k}">${k==="all"?"All":TYPES[k]}</button>`).join("")}
-  <span class="grow"></span>${c.some(x=>x.source==="imported"||x.source==="modpack")?`<button class="lnk" id="mrl" title="Look imported and modpack files up on Modrinth so they get icons and updates">${ic("search","sm")}Match with Modrinth</button>`:""}${(S.upd.list||[]).length?`<button class="lnk" id="upd">${ic("dl","sm")}Update all</button>`:""}<button class="lnk" id="idp" title="Read what every mod needs and install what is missing">${ic("dl","sm")}Install missing dependencies</button><button class="lnk" id="rf">${ic("refresh","sm")}Refresh</button></div>
+  <span class="grow"></span><button class="btn" id="rfs" title="Reload this instance's content from disk">${ic("refresh","sm")}Refresh</button><button class="btn" id="idp" title="Read what every mod needs and install what is missing">${ic("dl","sm")}Install dependencies</button>${(S.upd.list||[]).length?`<button class="btn brand" id="upd">${ic("dl","sm")}Update all</button>`:""}</div>
   <div id="bulk"></div>
   <div class="tbl"><div class="tr h"><input type="checkbox" id="all" aria-label="Select all"><span>Project</span><span>Version</span><span style="text-align:right">Actions</span></div>
   ${list.length?list.map(x=>`<div class="tr ${x.disabled?"off":""}"><input type="checkbox" data-s="${esc(x.key)}" aria-label="Select ${esc(x.title)}"><div class="pj ${x.url?"lk":""}" ${x.url?`data-u="${esc(x.url)}" data-pk="${esc(x.key)}" title="Open ${esc(x.title)}'s page"`:""}>${tile(x.title,x.icon_url||(x.icon_local?localIcon(d.id,x):""))}<div style="min-width:0"><div class="nm">${esc(x.title)}</div><div class="meta"><span class="chip">${TSING[x.type]||"mod"}</span> <span class="chip ${x.source==="curseforge"?"cf":x.source==="modrinth"?"mr":""}">${x.source==="curseforge"?"CurseForge":x.source==="modpack"?"Modpack":x.source==="imported"?"Imported":"Modrinth"}</span>${x.explicit?"":' <span class="chip">Dependency</span>'}</div></div></div><div class="ver"><b>${esc(x.version||x.filename)}</b><div class="meta">${esc(x.filename)}</div></div><div class="act">${UPD[x.key]?`<button class="ib upd" data-up="${esc(x.key)}" aria-label="Update ${esc(x.title)} to ${esc(UPD[x.key].new)}" title="Update to ${esc(UPD[x.key].new)}">${ic("dl","sm")}</button>`:""}${/^(pack|tl|imp):/.test(x.key)?"":`<button class="ib" data-v="${esc(x.key)}" aria-label="Change version of ${esc(x.title)}" title="Change version">${ic("swap","sm")}</button>`}<span class="sw ${x.disabled?"":"on"}" role="switch" aria-checked="${!x.disabled}" tabindex="0" data-g="${esc(x.key)}" title="${x.disabled?"Enable":"Disable"}"></span><button class="ib" data-k="${esc(x.key)}" aria-label="Remove ${esc(x.title)}">${ic("trash","sm")}</button></div></div>`).join(""):`<div class="empty">${c.length?"Nothing matches.":"No content yet. Browse content to add mods, resource packs or shaders."}</div>`}</div>`;
   const re=()=>{const p=$("#cs").selectionStart;tContent(box,d);const n=$("#cs");n.focus();n.setSelectionRange(p,p)};
   $("#cs").oninput=e=>{S.cq=e.target.value;re()};$("#csort").onchange=e=>{S.cs=e.target.value;tContent(box,d)};
   box.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{S.ct=b.dataset.t;tContent(box,d)});
+  box.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{S.cf=S.cf===b.dataset.cf?"":b.dataset.cf;tContent(box,d)});
+  bindBanner(d);$("#idp").onclick=()=>installDeps(false,d.id);
+  $("#rfs").onclick=async()=>{try{S.upd={};S.exFor=null;S.detail=await api("/instances/"+d.id);render()}catch(e){toast(e.message,6000)}};
   $("#add").onclick=()=>addContent(d);
-  if($("#idp"))$("#idp").onclick=()=>installDeps(false,d.id);if($("#mrl"))$("#mrl").onclick=()=>job("relink",{},"Checking Modrinth...");if($("#upd"))$("#upd").onclick=()=>updateModal(d);$("#rf").onclick=async()=>{S.upd={};S.detail=await api("/instances/"+d.id);render()};
+  if($("#upd"))$("#upd").onclick=()=>updateModal(d);
   box.querySelectorAll("[data-u]").forEach(e=>e.onclick=()=>{const x=d.content.find(c=>c.key===e.dataset.pk);x.source==="modrinth"?openProject({ident:x.key,source:"modrinth",ptype:x.type,url:x.url}):openUrl(x.url)});
-  box.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>job("update",{keys:[b.dataset.up]},"Updating..."));
+  box.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>job("update",{keys:[b.dataset.up],snapshot:true},"Updating..."));
   box.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>versionModal(d,d.content.find(x=>x.key===b.dataset.v)));
   const sel=()=>[...box.querySelectorAll("[data-s]:checked")].map(x=>x.dataset.s);
   const bulk=()=>{const k=sel();$("#bulk").innerHTML=k.length?`<div class="bulk"><b>${k.length} selected</b><span class="grow"></span><button class="btn sm" id="bd">Disable/enable</button><button class="btn sm danger" id="br2">${ic("trash","sm")}Remove</button></div>`:"";
@@ -1692,7 +2019,7 @@ async function tFiles(box,d,root=""){
   const p=S.fpath;box.innerHTML='<div class="empty"><span class="spin"></span></div>';
   let r;try{r=await api(`/instances/${d.id}/files?path=${encodeURIComponent(p)}`)}catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}
   const parts=p?p.split("/"):[];
-  box.innerHTML=`<div class="crumb"><button data-p="">${esc(d.name)}</button>${parts.map((x,i)=>`/<button data-p="${esc(parts.slice(0,i+1).join("/"))}">${esc(x)}</button>`).join("")}<span class="grow"></span><button class="lnk" id="of">${ic("folder","sm")}Open folder</button></div>
+  box.innerHTML=`<div class="crumb"><button data-p="">${esc(d.name)}</button>${parts.map((x,i)=>`/<button data-p="${esc(parts.slice(0,i+1).join("/"))}">${esc(x)}</button>`).join("")}<span class="grow"></span><button class="btn" id="of">${ic("folder","sm")}Open folder</button></div>
   <div class="tbl">${r.entries.length?r.entries.map(e=>`<div class="fr ${e.dir?"d":""}" ${e.dir?`data-d="${esc((p?p+"/":"")+e.name)}"`:""}>${ic(e.dir?"folder":"file","sm")}<div class="grow nm" style="font-weight:500">${esc(e.name)}</div><span class="meta">${e.dir?"":fsize(e.size)}</span><span class="meta" style="width:126px;text-align:right">${esc(ago(new Date(e.mtime*1000).toISOString()))}</span></div>`).join(""):`<div class="empty">This folder is empty.</div>`}</div>`;
   box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.fpath=b.dataset.p;tFiles(box,d)});
   box.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{S.fpath=b.dataset.d;tFiles(box,d)});
@@ -1714,7 +2041,7 @@ async function diagModal(srv,id,after){
   const lv={high:"High",medium:"Medium",low:"Low"};
   const card=(f,i)=>{const top=i===0,crash=top&&r.status==="crash";
     const body=`${f.summary?`<div style="margin:7px 0">${esc(f.summary)}</div>`:""}
-    ${f.suspects.length?`<div class="meta" style="margin:5px 0">Suspects: ${f.suspects.map(s=>`<b>${esc(s.name)}</b> <button class="lnk" data-off="${i}:${esc(s.file)}:${esc(s.key||"")}">Switch off</button>`).join(" &middot; ")}</div>`:""}
+    ${f.suspects.length?`<div class="meta" style="margin:5px 0">Suspects: ${f.suspects.map(s=>`<b>${esc(s.name)}</b> <button class="btn" data-off="${i}:${esc(s.file)}:${esc(s.key||"")}">Switch off</button>`).join(" &middot; ")}</div>`:""}
     ${f.fixes.length?`<ol class="dsteps">${f.fixes.map(x=>`<li><label><input type="checkbox"><span>${esc(x)}</span></label></li>`).join("")}</ol>`:""}
     <div class="gap">${f.action==="install-deps"?`<button class="btn brand sm" data-act="deps">Install missing dependencies</button>`:""}${f.action==="accept-eula"&&srv?`<button class="btn brand sm" data-act="eula">Accept the EULA</button>`:""}${f.install.map(p=>`<button class="btn sm" data-inst="${esc(p)}">Install ${esc(p)}</button>`).join("")}</div>
     ${f.evidence.length?`<details style="margin-top:9px"><summary class="meta" style="cursor:pointer">Log lines</summary><pre style="white-space:pre-wrap;font-size:14px;margin:7px 0;max-height:137px;overflow:auto;opacity:.85">${esc(f.evidence.join("\n"))}</pre></details>`:""}`;
@@ -1742,9 +2069,24 @@ async function installDeps(srv,id,after){
     if(!srv){S.detail=r;render()}else after&&after()}
   catch(e){t.remove();toast(e.message,6000)}
 }
-async function loadLog(){const el=$("#logv");if(!el)return;try{const r=await api(`/instances/${S.inst}/logs`);const atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-30;el.textContent=r.text||"No log yet. It appears after the first launch.";if(atEnd)el.scrollTop=el.scrollHeight}catch(e){}}
-function tLogs(box,d){box.innerHTML=`<div class="crumb"><span class="grow"></span><button class="lnk" id="dg" title="Work out what most likely crashed the game">${ic("search","sm")}Diagnose crash</button><button class="lnk" id="rl">${ic("refresh","sm")}Refresh</button></div><div class="logv" id="logv">Loading...</div>`;$("#rl").onclick=loadLog;$("#dg").onclick=()=>diagModal(false,d.id,()=>{S.detail=null;go("inst",d.id)});loadLog()}
-/* ---------- export modpack (.mrpack) ---------- */
+S.lg={q:"",lv:"all",wrap:true,raw:""};
+function logDraw(){const el=$("#logv");if(!el)return;const L=S.lg,q=L.q.trim().toLowerCase();
+  const lvl=t=>/\b(FATAL|ERROR|Exception)\b|^\tat |Caused by:/.test(t)?"error":/\bWARN(ING)?\b/.test(t)?"warn":"info";
+  let lines=(L.raw||"").split("\n");const total=lines.length;
+  if(L.lv!=="all")lines=lines.filter(t=>lvl(t)===L.lv||(L.lv==="warn"&&lvl(t)==="error"));
+  if(q)lines=lines.filter(t=>t.toLowerCase().includes(q));
+  const atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
+  el.style.whiteSpace="pre-wrap";
+  if(!L.raw){el.textContent="No log yet. It appears after the first launch.";}
+  else if(!lines.length){el.textContent="No lines match.";}
+  else el.innerHTML=lines.map(t=>{let h=esc(t);if(q){const e=esc(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");h=h.replace(new RegExp(e,"gi"),m=>`<mark>${m}</mark>`)}const k=lvl(t);return k==="info"?h:`<span class="lg-${k}">${h}</span>`}).join("\n");
+  const c=$("#lgc");if(c)c.textContent=(q||L.lv!=="all")?`${lines.length} of ${total} lines`:`${total} lines`;
+  if(atEnd||!q)el.scrollTop=el.scrollHeight}
+async function loadLog(){const el=$("#logv");if(!el)return;try{const r=await api(`/instances/${S.inst}/logs`);S.lg.raw=r.text||"";logDraw()}catch(e){}}
+function tLogs(box,d){const L=S.lg;box.innerHTML=`<div class="crumb"><div class="sbar" style="margin:0;flex:1;min-width:160px"><input type="text" id="lgq" placeholder="Search the log..." value="${esc(L.q)}" style="height:38px;padding-left:44px"></div><select class="sel" id="lgl" aria-label="Show"><option value="all">All lines</option><option value="warn">Warnings and errors</option><option value="error">Errors only</option></select><span class="meta" id="lgc"></span><button class="btn" id="lgcp" title="Copy what is shown">${ic("copy","sm")}Copy</button><button class="btn" id="dg" title="Work out what most likely crashed the game">${ic("search","sm")}Diagnose crash</button><button class="btn" id="rl">${ic("refresh","sm")}Refresh</button></div><div class="logv" id="logv">Loading...</div>`;
+  $("#lgl").value=L.lv;$("#lgq").oninput=e=>{L.q=e.target.value;logDraw()};$("#lgl").onchange=e=>{L.lv=e.target.value;logDraw()};
+  $("#lgcp").onclick=()=>{const t=$("#logv").innerText;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast("Log copied",1800)).catch(()=>toast("Couldn't copy",2500))};
+  $("#rl").onclick=loadLog;$("#dg").onclick=()=>diagModal(false,d.id,()=>{S.detail=null;go("inst",d.id)});loadLog()}
 async function exportModal(d){
   const HIDE=/^(modrinth-manager\.json|icon(-\d+)?\.(png|jpe?g|webp|gif|svg))$/i,ON=new Set(["config","datapacks","mods","resourcepacks","shaderpacks"]);
   let nodes=[],desc="",desc0=d.name,desc1="1.0.0",sortDesc=false;
@@ -1808,10 +2150,10 @@ function exportDone(r,auto){
 
 /* ---------- import instance ---------- */
 function importMenu(){
-  const L=[["tlauncher","box","TLauncher","Versions and modpacks from your TLauncher folder."],["modrinth","compass","Modrinth App","Every profile, with its groups, icon and memory settings."],["curseforge","cubes","CurseForge","Instances from the CurseForge app, with their memory and Java settings."]];
+  const L=[["tlauncher","box","TLauncher","Versions and modpacks from your TLauncher folder."],["modrinth","compass","Modrinth App","Every profile, with its groups, icon and memory settings."],["curseforge","cubes","CurseForge","Instances from the CurseForge app, with their memory and Java settings."],["code","link","Share code","Paste a code a friend sent you to get the same game version and mods."]];
   cshell("Import instance",`<div class="cq">Where are you importing from?</div>${L.map(([k,i,t,d])=>`<button class="opt" data-l="${k}"><span class="oi">${ic(i)}</span><span><b>${t}</b><span class="m">${d}</span></span></button>`).join("")}
    <div class="note">Mods, resource packs and shaders are checked against Modrinth. The ones found there are linked, so they get their icons and can be updated. Folders are set in Settings &gt; Storage.</div>`,{back:createModal});
-  ov().querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>importStep(b.dataset.l));
+  ov().querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>b.dataset.l==="code"?codeImportModal():importStep(b.dataset.l));
 }
 S.rndIcon=false;
 async function randomIcon(id){try{await uploadIcon(id,await svgBlob(genSvg({shape:rnd(Object.keys(SHAPES)),hue:rnd(HUES.filter(h=>h>=0)),bg:rnd(["dark","dark","tint"])})))}catch(e){}}
@@ -1850,22 +2192,9 @@ async function importStep(L){
     catch(e){toast(e.message,8000);b.disabled=false;b.textContent="Import"}};};
   draw();
 }
-async function tlExport(d){
-  const t=toast(`Preparing ${d.name} for TLauncher. Forge and NeoForge can take a minute...`,900000);
-  try{const r=await api(`/instances/${d.id}/tlauncher`,"POST",{});t.remove();tlDone(r)}
-  catch(e){t.remove();toast(e.message,9000)}
-}
-function tlDone(r){
-  openOver(`<div class="modal-bg"><div class="modal"><h2>Ready for TLauncher</h2>
-  <p>Orbit added the version <b style="color:var(--head)">${esc(r.name)}</b> (${esc(r.loader_version)}) to TLauncher's folder:<br><span class="meta" style="user-select:all">${esc(r.folder)}</span></p>
-  <ol style="padding-left:23px;line-height:1.7"><li>Restart TLauncher if it's open.</li><li>Choose <b style="color:var(--head)">${esc(r.name)}</b> in its version list.</li><li>To use this instance's mods and saves, set TLauncher's game folder to:<br><span class="meta" style="user-select:all">${esc(r.gamedir)}</span></li></ol>
-  <div class="note">Run this again if you change the Minecraft version or loader. Mods you add later don't need it.</div>
-  <div class="gap" style="justify-content:flex-end;margin-top:21px"><button class="btn brand" id="td">Done</button></div></div></div>`);
-  $("#td").onclick=closeOver;
-}
 async function job(act,body,msg){
   if(act==="remove"&&body.keys&&body.keys.length>1&&!await confirmBox({title:"Remove items?",body:`${body.keys.length} items will be removed from this instance.`,ok:"Remove",danger:true}))return;
-  const t=toast(msg,60000),ins=S.instances.find(i=>i.id===S.inst)||{name:"Instance"};
+  S.exFor=null;const t=toast(msg,60000),ins=S.instances.find(i=>i.id===S.inst)||{name:"Instance"};
   const N={update:"Updating items",remove:"Removing items","set-version":"Switching version",relink:"Matching with Modrinth"}[act];
   const tk=N?addTask(ins.name,ins.icon?iconUrl(ins):"",body.keys&&act==="update"?`Updating ${body.keys.length} item${body.keys.length===1?"":"s"}`:N,act==="remove"||act==="relink"?false:undefined):null;   /* removing/matching isn't a download: no orb */
   try{const d=await api(`/instances/${S.inst}/${act}`,"POST",{...body,task:tk&&tk.id});S.detail=d;t.remove();tk&&endTask(tk,true);toast(d.log.slice(-3).join("  |  ")||"Done",5000);render()}
@@ -1902,6 +2231,7 @@ let taskPoll=null;
 function pollTasks(){
   if(taskPoll)return;
   taskPoll=setInterval(async()=>{
+    if(document.hidden)return;
     const run=S.tasks.filter(t=>t.status==="running");
     if(!run.length){clearInterval(taskPoll);taskPoll=null;return}
     await Promise.all(run.map(async t=>{try{const r=await api("/progress?id="+encodeURIComponent(t.id));if(t.status==="running"){t.pct=r.pct;t.label=r.label||""}}catch(e){}}));
@@ -1914,7 +2244,7 @@ function drawTasks(){
   let el=$("#tpan");if(!el){el=document.createElement("div");el.id="tpan";el.className="tpan";document.body.append(el)}
   const row=t=>`<div class="tit">${tile(t.title,t.icon_url)}<div class="tx"><b>${esc(t.title)}</b><div class="meta ${t.status==="error"?"err":""}">${t.status==="running"?(t.pct!=null?`${Math.round(t.pct*100)}% · `:"")+esc(t.sub)+(t.label?" · "+esc(t.label):""):esc(ago(new Date(+t.ts).toISOString()))+" · "+esc(t.sub)}</div>${t.status==="running"?`<div class="pbar ${t.pct==null?"ind":""}"><i style="width:${t.pct==null?35:Math.round(t.pct*100)}%"></i></div>`:""}</div>${t.status==="running"?`<button class="ib" data-tc="${esc(t.id)}" aria-label="Cancel" title="Cancel">${ic("x","sm")}</button>`:`<button class="ib" data-td="${esc(t.id)}" aria-label="Remove">${ic("trash","sm")}</button>`}</div>`;
   const run=S.tasks.filter(t=>t.status==="running").reverse(),done=S.tasks.filter(t=>t.status!=="running").reverse();
-  el.innerHTML=`<h3>Tasks</h3><div class="tb">${run.length?`<div class="tsec">${ic("chev","sm")}<span class="grow">In progress</span></div>${run.map(row).join("")}`:""}${done.length?`<div class="tsec">${ic("chev","sm")}<span class="grow">Complete</span><button class="lnk" id="tcl">Clear all</button></div>${done.map(row).join("")}`:""}${S.tasks.length?"":'<div class="empty" style="padding:34px">No downloads yet.</div>'}</div>`;
+  el.innerHTML=`<h3>Tasks</h3><div class="tb">${run.length?`<div class="tsec">${ic("chev","sm")}<span class="grow">In progress</span></div>${run.map(row).join("")}`:""}${done.length?`<div class="tsec">${ic("chev","sm")}<span class="grow">Complete</span><button class="btn" id="tcl">Clear all</button></div>${done.map(row).join("")}`:""}${S.tasks.length?"":'<div class="empty" style="padding:34px">No downloads yet.</div>'}</div>`;
   el.onmousedown=e=>e.stopPropagation();
   el.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>{S.tasks=S.tasks.filter(t=>t.id!==b.dataset.td);saveTasks();drawTasks()});
   el.querySelectorAll("[data-tc]").forEach(b=>b.onclick=async()=>{const t=S.tasks.find(x=>x.id===b.dataset.tc);if(!t)return;b.disabled=true;t.sub="Cancelling...";drawTasks();try{await api("/task/cancel","POST",{task:t.id})}catch(e){toast(e.message,5000)}});
@@ -1932,7 +2262,7 @@ const ST_LABEL={running:"Online",starting:"Starting",stopping:"Stopping",stopped
 const schip=st=>`<span class="schip ${st.state}"><i></i>${ST_LABEL[st.state]||st.state}</span>`;
 const svTitle=d=>`${esc(d.egg_name)}${d.mc?" "+esc(d.mc):""}`;
 const CONTENT_NAME={plugins:"Plugins",mods:"Mods"};
-function startSrvPoll(){if(S.sv.poll)return;S.sv.poll=setInterval(()=>{if(S.page==="servers")srvRefresh();else if(S.page==="srv")srvStat();else{clearInterval(S.sv.poll);S.sv.poll=null}},3000)}
+function startSrvPoll(){if(S.sv.poll)return;S.sv.poll=setInterval(()=>{if(document.hidden)return;if(S.page==="servers")srvRefresh();else if(S.page==="srv")srvStat();else{clearInterval(S.sv.poll);S.sv.poll=null}},3000)}
 
 /* --- list page --- */
 function rServers(m){
@@ -2017,16 +2347,17 @@ function newServerForm(egg,eggs){
 function rSrv(m){
   const d=S.sd,tabs=[["overview","Overview","info"],["console","Console","log"]];
   if(d.content)tabs.push(["content",CONTENT_NAME[d.content],d.content==="plugins"?"plug":"cubes"]);
-  tabs.push(["files","Files","folder"],["props","Properties","filter"],["settings","Settings","set"]);
+  tabs.push(["backups","Backups","hist"],["files","Files","folder"],["props","Properties","filter"],["settings","Settings","set"]);
   if(!tabs.some(t=>t[0]===S.stab))S.stab="overview";
-  m.innerHTML=`<div class="dcol"><button class="lnk" id="sback" style="margin:-7px 0 7px -9px">${ic("back","sm")}Servers</button><div class="ihead"><span id="sico" style="cursor:pointer" title="Change icon">${stile(d)}</span><div class="grow"><h1>${esc(d.name)}</h1><div class="m2" id="sm2"></div></div><span class="gap" id="sact" style="flex-wrap:nowrap"></span><button class="ib" id="smn" aria-label="More">${ic("dots")}</button></div>
+  m.innerHTML=`<div class="dcol"><button class="btn" id="sback" style="margin:0 0 12px">${ic("back","sm")}Servers</button><div class="ihead"><span id="sico" style="cursor:pointer" title="Change icon">${stile(d)}</span><div class="grow"><h1>${esc(d.name)}</h1><div class="m2" id="sm2"></div></div><span class="gap" id="sact" style="flex-wrap:nowrap"></span><button class="ib" id="smn" aria-label="More">${ic("dots")}</button><input type="file" id="sfile" accept=".jar" multiple hidden></div>
   <div class="ptabs">${tabs.map(([k,l,i])=>`<button data-st="${k}" class="${S.stab===k?"on":""}"><span class="ti">${ic(i,"sm")}${l}</span></button>`).join("")}</div><div id="tabbody"></div></div>`;
   $("#sback").onclick=()=>go("servers");
   m.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{S.stab=b.dataset.st;S.sfp="";rSrv(m)});
   $("#sico").onclick=()=>srvIconModal(d);
-  $("#smn").onclick=e=>popMenu(e.currentTarget,[["Change icon...","brush",0,()=>srvIconModal(d)],["Open folder","folder",0,()=>sapi(d.name,"/open","POST",{}).catch(x=>toast(x.message))],["Force stop","stop",1,async()=>{if(await confirmBox({title:"Force stop server?",body:"Unsaved progress may be lost.",ok:"Force stop",danger:true}))srvAct("stop",{force:true})}],["Delete server","trash",1,delServer]]);
+  $("#sfile").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs){try{const res=await fetch(`/api/servers/${enc(d.name)}/content/upload?filename=${enc(f.name)}`,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/octet-stream"},body:f});const j=await res.json();if(!res.ok)throw new Error(j.error||"Upload failed");toast(`Added ${f.name}`,2500)}catch(x){toast(x.message,5000)}}if(S.page==="srv")rSrv(m)};
+  $("#smn").onclick=e=>popMenu(e.currentTarget,[["Change icon...","brush",0,()=>srvIconModal(d)],...(d.content?[["Upload .jar","upload",0,()=>$("#sfile").click()]]:[]),["Open folder","folder",0,()=>sapi(d.name,"/open","POST",{}).catch(x=>toast(x.message))],["Force stop","stop",1,async()=>{if(await confirmBox({title:"Force stop server?",body:"Unsaved progress may be lost.",ok:"Force stop",danger:true}))srvAct("stop",{force:true})}],["Delete server","trash",1,delServer]]);
   srvHead();startSrvPoll();
-  ({overview:svOverview,console:svConsole,content:svContent,files:svFiles,props:svProps,settings:svSettings})[S.stab]($("#tabbody"),d);
+  ({overview:svOverview,console:svConsole,content:svContent,files:svFiles,props:svProps,settings:svSettings,backups:(b,d)=>backupsPanel(b,srvBase(d.name),{server:true,snap:d.content?{label:"Snapshots & undo...",open:()=>snapModal(srvBase(d.name),{server:true,what:CONTENT_NAME[d.content].toLowerCase(),after:()=>{S.sup={}}})}:null})})[S.stab]($("#tabbody"),d);
 }
 function srvIconModal(d){
   openOver(`<div class="modal-bg"><div class="modal"><div class="row c"><h2 class="grow" style="margin:0">Icon for ${esc(d.name)}</h2><button class="xb" id="six" aria-label="Close">${ic("x")}</button></div>
@@ -2054,8 +2385,8 @@ async function srvStat(){
   const n=S.srvName;if(!n||S.page!=="srv")return;
   try{const st=await sapi(n,"/stats");if(S.page!=="srv"||S.srvName!==n)return;S.sd.status=st;srvHead();if(S.stab==="overview")svOverStats()}catch(e){}
 }
-async function delServer(){const d=S.sd;if(!await confirmBox({title:"Delete server?",body:`"${d.name}" and everything in it (worlds included) will be deleted. This can't be undone.`,ok:"Delete",danger:true}))return;
-  try{await sapi(d.name,"","DELETE");S.sv.loaded=false;toast("Server deleted");go("servers")}catch(e){toast(e.message,5000)}}
+async function delServer(){const d=S.sd,dy=keepDays();if(!await confirmBox({title:"Delete server?",body:dy?`"${d.name}" moves to the recycle bin and is removed for good after ${dy} day${dy===1?"":"s"}. You can restore it until then from Settings > Disk & recycle bin.`:`"${d.name}" and everything in it (worlds included) will be deleted. This can't be undone.`,ok:"Delete",danger:true}))return;
+  try{const r=await sapi(d.name,"","DELETE");S.sv.loaded=false;go("servers");if(r&&r.trashed)toastUndo(`Deleted ${d.name}`,"Undo",async()=>{try{await api("/trash/restore","POST",{kind:"server",key:r.key});S.sv.loaded=false;toast(`Restored ${d.name}`,3000);go("servers")}catch(e){toast(e.message,6000)}});else toast("Server deleted")}catch(e){toast(e.message,5000)}}
 
 /* overview */
 function svOverview(box,d){
@@ -2064,9 +2395,10 @@ function svOverview(box,d){
   ${d.status.running&&!d.status.managed?`<div class="note" style="margin:0 0 14px">This server was started outside Orbit. You can still stop it here; the console shows its latest log and can't take commands.</div>`:""}
   <div class="sgrid2"><div class="stl"><div class="k">Status</div><div class="v" id="ov1"></div></div><div class="stl"><div class="k">Players online</div><div class="v" id="ovp">-</div><div class="meta" id="ovpn" style="margin-top:5px;overflow-wrap:anywhere"></div></div><div class="stl"><div class="k">Memory</div><div class="v" id="ov2"></div><div class="pbar"><i id="ovb" style="width:0"></i></div></div><div class="stl"><div class="k">Address</div><div class="v">localhost:${d.port}</div></div><div class="stl"><div class="k">Software</div><div class="v">${svTitle(d)}${d.loader_version?" · "+esc(d.loader_version):""}</div></div>${d.content?`<div class="stl"><div class="k">${CONTENT_NAME[d.content]}</div><div class="v">${d.count} installed</div></div>`:""}${d.modpack?`<div class="stl"><div class="k">Modpack</div><div class="v">${esc(d.modpack.title)}</div></div>`:""}</div>
   <div class="card"><h2>Message of the day</h2><div class="note" style="margin:0">${esc(d.motd||"Not set yet. Start the server once, then edit it in Properties.")}</div></div>
+  <div class="card" style="margin-top:16px"><h2>Notes</h2><textarea id="nt" maxlength="60000" placeholder="e.g. needs 6 GB, restart weekly" aria-label="Notes for this server" style="min-height:90px"></textarea><div class="meta" id="nts" style="margin-top:5px;min-height:18px"></div></div>
   <div class="note" style="margin-top:16px">Others on your network join with your PC's IP and port ${d.port}. For friends over the internet you need to forward that port on your router.${kind?` Add ${kind} from the ${CONTENT_NAME[d.content]} tab.`:""}</div>`;
   const e=$("#eula");if(e)e.onclick=async()=>{try{S.sd=await sapi(d.name,"/config","POST",{accept_eula:true});rSrv($("#main"))}catch(x){toast(x.message)}};
-  svOverStats();srvStat();
+  bindNotes($("#nt"),$("#nts"),srvBase(d.name));svOverStats();srvStat();
 }
 function svOverStats(){const d=S.sd,st=d.status,a=$("#ov1");if(!a)return;const alloc=d.ram||S.sv.ram;
   a.innerHTML=`${schip(st)}${st.uptime?` <span class="meta">${dur(st.uptime)}</span>`:""}`;
@@ -2075,7 +2407,7 @@ function svOverStats(){const d=S.sd,st=d.status,a=$("#ov1");if(!a)return;const a
 
 /* console */
 function svConsole(box,d){
-  box.innerHTML=`<div class="term" id="term" role="log" aria-live="off" tabindex="0"></div><div class="tin"><span>&gt;</span><input type="text" id="tcmd" placeholder="Type a command, e.g. say hello  or  op Steve" autocomplete="off" spellcheck="false"><button class="btn brand sm" id="tsend">Send</button></div><div class="gap" style="margin-top:7px;align-items:center"><div class="note grow" id="tmode" style="margin:0"></div><button class="lnk" id="tdiag" title="Work out what most likely went wrong">${ic("search","sm")}Diagnose</button><button class="lnk" id="tcopy" title="Copy the selected text, or the whole console if nothing is selected">${ic("file","sm")}Copy</button><button class="lnk" id="tclear" title="Clear the view (the log file isn't touched)">${ic("trash","sm")}Clear</button></div>`;
+  box.innerHTML=`<div class="term" id="term" role="log" aria-live="off" tabindex="0"></div><div class="tin"><span>&gt;</span><input type="text" id="tcmd" placeholder="Type a command, e.g. say hello  or  op Steve" autocomplete="off" spellcheck="false"><button class="btn brand sm" id="tsend">Send</button></div><div class="gap" style="margin-top:7px;align-items:center"><div class="note grow" id="tmode" style="margin:0"></div><button class="btn" id="tdiag" title="Work out what most likely went wrong">${ic("search","sm")}Diagnose</button><button class="btn" id="tcopy" title="Copy the selected text, or the whole console if nothing is selected">${ic("file","sm")}Copy</button><button class="btn" id="tclear" title="Clear the view (the log file isn't touched)">${ic("trash","sm")}Clear</button></div>`;
   const term=$("#term"),n=d.name,hist=[];$("#tdiag").onclick=()=>diagModal(true,d.name);let seq=0,hi=0;
   const cls=l=>/\b(ERROR|FATAL|Exception)\b|\[Orbit\]/.test(l)?(/\[Orbit\]/.test(l)?"c":"e"):/\bWARN/.test(l)?"w":l.startsWith(">")?"c":/\bDEBUG\b/.test(l)?"o":"";
   const add=ls=>{const near=term.scrollHeight-term.scrollTop-term.clientHeight<60,f=document.createDocumentFragment();
@@ -2105,43 +2437,23 @@ async function svContent(box,d){
   const UP=Object.fromEntries((S.sup.list||[]).map(u=>[u.key,u])),unk=r.items.some(x=>!x.key||x.source==="modpack");
   const list=r.items.filter(x=>x.title.toLowerCase().includes(q)||x.file.toLowerCase().includes(q));
   const src=x=>x.source==="modrinth"?'<span class="chip mr">Modrinth</span>':x.source==="modpack"?'<span class="chip">Modpack</span>':'<span class="chip">Uploaded</span>';
-  box.innerHTML=`<div class="tools"><div class="sbar">${ic("search")}<input type="text" id="scs" placeholder="Search ${r.items.length} ${nm}${r.items.length===1?"":"s"}..." value="${esc(S.scq||"")}"></div><button class="btn brand" id="sadd">${ic("compass","sm")}Browse Modrinth</button><button class="btn" id="sup">${ic("upload","sm")}Upload .jar</button><button class="btn" id="sdp" title="Read what every ${nm} needs and install what is missing">${ic("dl","sm")}Install dependencies</button>${plug?"":`<button class="btn" id="spk">${ic("box","sm")}Install modpack</button>`}<input type="file" id="sfile" accept=".jar" multiple hidden></div>
-  ${unk||(S.sup.list||[]).length?`<div class="fl" style="margin:0 0 9px"><span class="grow"></span>${unk?`<button class="lnk" id="smr" title="Look uploaded and modpack files up on Modrinth so they get icons and updates">${ic("search","sm")}Match with Modrinth</button>`:""}${(S.sup.list||[]).length?`<button class="lnk" id="supd">${ic("dl","sm")}Update all (${S.sup.list.length})</button>`:""}</div>`:""}
+  box.innerHTML=`<div class="tools"><div class="sbar">${ic("search")}<input type="text" id="scs" placeholder="Search ${r.items.length} ${nm}${r.items.length===1?"":"s"}..." value="${esc(S.scq||"")}"></div><button class="btn brand" id="sadd">${ic("compass","sm")}Browse Modrinth</button><button class="btn" id="sdp" title="Read what every ${nm} needs and install what is missing">${ic("dl","sm")}Install dependencies</button>${unk?`<button class="btn" id="smr" title="Look uploaded and modpack files up on Modrinth so they get icons and updates">${ic("search","sm")}Match with Modrinth</button>`:""}${(S.sup.list||[]).length?`<button class="btn brand" id="supd">${ic("dl","sm")}Update all (${S.sup.list.length})</button>`:""}</div>
   ${d.status.running?`<div class="note" style="margin:-5px 0 11px">The server is running. Restart it to load changes.</div>`:""}
   <div class="tbl"><div class="tr sv h"><span>${plug?"Plugin":"Mod"}</span><span>Version</span><span style="text-align:right">Actions</span></div>
   ${list.length?list.map(x=>`<div class="tr sv ${x.disabled?"off":""}"><div class="pj">${tile(x.title,x.icon_url||svLocalIcon(d.name,x))}<div style="min-width:0"><div class="nm">${esc(x.title)}</div><div class="meta">${src(x)}${x.explicit?"":' <span class="chip">Dependency</span>'}</div></div></div><div class="ver"><b>${esc(x.version||x.file.replace(/\.disabled$/,""))}</b><div class="meta">${esc(x.file.replace(/\.disabled$/,""))} · ${fsize(x.size)}</div></div><div class="act">${UP[x.key]?`<button class="ib upd" data-up="${esc(x.key)}" aria-label="Update ${esc(x.title)} to ${esc(UP[x.key].new)}" title="Update to ${esc(UP[x.key].new)}">${ic("dl","sm")}</button>`:""}<span class="sw ${x.disabled?"":"on"}" role="switch" aria-checked="${!x.disabled}" tabindex="0" data-g="${esc(x.file)}" title="${x.disabled?"Enable":"Disable"}"></span><button class="ib" data-k="${esc(x.file)}" aria-label="Remove ${esc(x.title)}" title="Remove">${ic("trash","sm")}</button></div></div>`).join(""):`<div class="empty">${r.items.length?"Nothing matches.":`No ${nm}s yet. Browse Modrinth or upload a .jar to add one.`}</div>`}</div>`;
   const re=()=>{const p=$("#scs").selectionStart;svContent(box,d).then(()=>{const n=$("#scs");n&&(n.focus(),n.setSelectionRange(p,p))})};
-  $("#scs").oninput=e=>{S.scq=e.target.value;re()};$("#sadd").onclick=()=>srvToDiscover(d);if($("#spk"))$("#spk").onclick=()=>svBrowse(d,"modpack");
-  $("#sup").onclick=()=>$("#sfile").click();$("#sdp").onclick=()=>installDeps(true,d.name,()=>svContent(box,d));
-  const srvUpdate=async keys=>{const t=toast("Updating...",120000),tk=addTask(d.name,"",`Updating ${keys.length} ${nm}${keys.length===1?"":"s"}`);
-    try{const res=await sapi(d.name,"/content/update","POST",{keys});t.remove();endTask(tk,true);toast((res.log||[]).slice(-3).join("  |  ")||"Updated",5000);S.sup={};svContent(box,d)}
+  $("#scs").oninput=e=>{S.scq=e.target.value;re()};$("#sadd").onclick=()=>srvToDiscover(d);
+  $("#sdp").onclick=()=>installDeps(true,d.name,()=>svContent(box,d));
+  const srvUpdate=async(keys,o={})=>{const t=toast("Updating...",120000),tk=addTask(d.name,"",`Updating ${keys.length} ${nm}${keys.length===1?"":"s"}`);
+    try{const res=await sapi(d.name,"/content/update","POST",{keys,...o});t.remove();endTask(tk,true);toast((res.log||[]).slice(-3).join("  |  ")||"Updated",5000);S.sup={};svContent(box,d)}
     catch(e){t.remove();endTask(tk,false,e.message);toast(e.message,6000)}};
   if($("#smr"))$("#smr").onclick=async()=>{const b=$("#smr");b.disabled=true;b.innerHTML='<span class="spin"></span>Matching...';
     try{const res=await sapi(d.name,"/content/link","POST",{});S.sup={};toast(res.error?`Couldn't reach Modrinth: ${res.error}`:res.checked?`Matched ${res.linked} of ${res.checked} files with Modrinth.`:"Nothing to match. Every file is already linked.",6000);svContent(box,d)}
     catch(e){toast(e.message,6000);svContent(box,d)}};
   if($("#supd"))$("#supd").onclick=()=>updateModal(d,S.sup.list,srvUpdate);
-  box.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>srvUpdate([b.dataset.up]));
-  $("#sfile").onchange=async e=>{for(const f of e.target.files){try{const res=await fetch(`/api/servers/${enc(d.name)}/content/upload?filename=${enc(f.name)}`,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/octet-stream"},body:f});const j=await res.json();if(!res.ok)throw new Error(j.error||"Upload failed");toast(`Added ${f.name}`,2500)}catch(x){toast(x.message,5000)}}svContent(box,d)};
+  box.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>srvUpdate([b.dataset.up],{snapshot:true}));
   box.querySelectorAll("[data-g]").forEach(b=>{const t=async()=>{try{await sapi(d.name,"/content/toggle","POST",{file:b.dataset.g});svContent(box,d)}catch(e){toast(e.message)}};b.onclick=t;b.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();t()}}});
   box.querySelectorAll("[data-k]").forEach(b=>b.onclick=async()=>{try{await sapi(d.name,"/content/remove","POST",{files:[b.dataset.k]});svContent(box,d)}catch(e){toast(e.message)}});
-}
-async function svBrowse(d,type){
-  const pack=type==="modpack",label=pack?"modpack":type;let page=1,t=null,hits=[],total=0,info={};
-  cshell(pack?"Install a modpack":`Add ${label}s`,`<div class="note" id="sbn" style="margin:0 0 11px"></div><div class="tools"><div class="sbar">${ic("search")}<input type="text" id="sbq" placeholder="Search Modrinth..."></div><select class="sel" id="sbs"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="updated">Updated</option><option value="newest">Newest</option></select></div><div class="rl2" id="sbr" style="max-height:52vh"></div><div id="sbm" class="gap" style="justify-content:center;margin-top:11px"></div>`,{w:869});
-  const draw=()=>{const r=$("#sbr");if(!r)return;
-    r.innerHTML=hits.length?hits.map((h,i)=>`<div class="prow" style="cursor:default">${tile(h.title,h.icon_url)}<div class="grow"><div class="nm">${esc(h.title)} <span class="meta" style="font-weight:400">by ${esc(h.author)}</span></div><div class="meta">${esc(h.description)}</div></div><button class="btn ${h.installed?"":"brand"} sm" data-i="${i}" ${h.installed?"disabled":""}>${h.installed?"Installed":"Install"}</button></div>`).join(""):`<div class="empty" style="padding:34px">Nothing found for ${esc(info.mc||"this version")}${info.loaders&&info.loaders.length?" on "+esc(info.loaders.join("/")):""}.</div>`;
-    $("#sbm").innerHTML=hits.length<total?`<button class="btn sm" id="sbmore">Load more</button>`:"";if($("#sbmore"))$("#sbmore").onclick=()=>{page++;run(true)};
-    r.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>inst(hits[+b.dataset.i],b))};
-  const run=async more=>{try{const r=await sapi(d.name,`/content/search?type=${type}&q=${enc($("#sbq").value)}&sort=${$("#sbs").value}&page=${page}`);info=r;total=r.total;hits=more?hits.concat(r.hits):r.hits;
-      $("#sbn").textContent=`Showing ${label}s for ${r.mc?"Minecraft "+r.mc:"any version"}${r.loaders.length?" on "+r.loaders.map(pretty).join(" / "):""}.`;draw()}
-    catch(e){$("#sbr").innerHTML=`<div class="empty" style="padding:34px">${esc(e.message)}</div>`}};
-  const inst=async(h,btn)=>{
-    if(pack&&!await confirmBox({title:`Install ${h.title}?`,body:`Its mods, configs and overrides will be written into the folder of "${d.name}" and replace files with the same name.`,ok:"Install"}))return;
-    btn.disabled=true;btn.textContent="Installing...";const tk=addTask(h.title,h.icon_url,`Installing to ${d.name}`),w=toast(`Installing ${h.title}...`,120000);
-    try{const r=await sapi(d.name,pack?"/content/modpack":"/content/install","POST",pack?{ident:h.ident,task:tk.id}:{project:h.key,task:tk.id});w.remove();endTask(tk,true);toast((r.log||[]).slice(-3).join("  |  ")||"Installed",5000);h.installed=true;draw();
-      if(S.page==="srv"&&S.stab==="content")svContent($("#tabbody"),S.sd)}
-    catch(e){w.remove();endTask(tk,false,e.message);toast(e.message,8000);btn.disabled=false;btn.textContent="Install"}};
-  $("#sbq").oninput=()=>{clearTimeout(t);t=setTimeout(()=>{page=1;run()},350)};$("#sbs").onchange=()=>{page=1;run()};$("#sbq").focus();run();
 }
 
 /* files */
@@ -2149,7 +2461,7 @@ S.sfp="";
 async function svFiles(box,d){
   let r;try{r=await sapi(d.name,"/files?path="+enc(S.sfp||""))}catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}
   const parts=r.path?r.path.split("/"):[];
-  box.innerHTML=`<div class="crumb gap" style="margin-bottom:11px"><button class="lnk" data-p="">${d.name?esc(d.name):"Server"}</button>${parts.map((p,i)=>`<span class="meta">/</span><button class="lnk" data-p="${esc(parts.slice(0,i+1).join("/"))}">${esc(p)}</button>`).join("")}<span class="grow"></span><button class="lnk" id="frf">${ic("refresh","sm")}Refresh</button></div>
+  box.innerHTML=`<div class="crumb gap" style="margin-bottom:11px"><button class="btn" data-p="">${d.name?esc(d.name):"Server"}</button>${parts.map((p,i)=>`<span class="meta">/</span><button class="btn" data-p="${esc(parts.slice(0,i+1).join("/"))}">${esc(p)}</button>`).join("")}<span class="grow"></span><button class="btn" id="frf">${ic("refresh","sm")}Refresh</button></div>
   <div class="tbl">${parts.length?`<div class="fr" data-up="1">${ic("up","sm")}<b>..</b></div>`:""}${r.items.map(f=>`<div class="fr ${f.dir||f.text?"":"dim"}" data-n="${esc(f.name)}" data-d="${f.dir?1:0}" data-t="${f.text?1:0}">${ic(f.dir?"folder":"file","sm")}<span>${esc(f.name)}</span><span class="sz">${f.dir?"":fsize(f.size)}</span><button class="ib" data-x="${esc(f.name)}" aria-label="Delete ${esc(f.name)}" title="Delete">${ic("trash","sm")}</button></div>`).join("")||`<div class="empty" style="padding:34px">Empty folder.</div>`}</div><div class="note">Click a text file (properties, yml, json, toml...) to edit it. Restart the server to apply config changes.</div>`;
   const join=n=>(S.sfp?S.sfp+"/":"")+n;
   box.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.sfp=b.dataset.p;svFiles(box,d)});$("#frf").onclick=()=>svFiles(box,d);
@@ -2260,7 +2572,7 @@ function drawProj(m){
     const sorted=mcs.sort((a,b)=>vcmp(b,a));
     const list=vs.filter(v=>(!F.ch||v.type===F.ch)&&(!F.mc||v.game_versions.includes(F.mc))&&(!F.ld||v.loaders.includes(F.ld)));
     const sel=(id,label,val,opts)=>`<select class="sel" id="${id}"><option value="">${label}</option>${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===val?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
-    body=`<div class="vf">${ic("filter","sm")}${sel("fch","Channel",F.ch,[["release","Release"],["beta","Beta"],["alpha","Alpha"]])}${sel("fmc","Game version",F.mc,sorted.map(x=>[x,x]))}${lds.length>1||F.ld?sel("fld","Platform",F.ld,lds.map(x=>[x,pretty(x)])):""}${F.ch||F.mc||F.ld?`<button class="lnk" id="fcl">Clear</button>`:""}</div>
+    body=`<div class="vf">${ic("filter","sm")}${sel("fch","Channel",F.ch,[["release","Release"],["beta","Beta"],["alpha","Alpha"]])}${sel("fmc","Game version",F.mc,sorted.map(x=>[x,x]))}${lds.length>1||F.ld?sel("fld","Platform",F.ld,lds.map(x=>[x,pretty(x)])):""}${F.ch||F.mc||F.ld?`<button class="btn" id="fcl">Clear</button>`:""}</div>
     <div class="tbl vt"><div class="tr h"><span>Version</span><span>Game version</span><span>Platform</span><span>Published</span><span>Downloads</span><span></span></div>
     ${list.length?list.map((v,i)=>{const cur=inst&&inst.version_id===v.id;return `<div class="tr"><div class="vsn"><span class="rdot ${v.type}">${v.type[0].toUpperCase()}</span><b>${esc(v.number)}</b></div><div class="gv">${v.game_versions.slice(-3).reverse().map(x=>`<span class="chip">${esc(x)}</span>`).join("")}${v.game_versions.length>3?`<span class="chip">+${v.game_versions.length-3}</span>`:""}</div><div class="gv">${v.loaders.slice(0,2).map(x=>`<span class="chip">${esc(pretty(x))}</span>`).join("")}</div><span class="meta">${esc(ago(v.date))}</span><span class="meta">${fmt(v.downloads)}</span><div class="act">${isPack?`<button class="ib upd" data-vp="${i}" aria-label="Install ${esc(v.number)} as a new instance" title="Install this version as a new instance">${ic("dl","sm")}</button>`:c?(cur?`<button class="ib cur" disabled aria-label="Installed" title="Installed">${ic("check","sm")}</button>`:`<button class="ib upd" data-vi="${i}" aria-label="${inst?"Switch to":"Install"} ${esc(v.number)}" title="${inst?"Switch to this version":"Install this version"}">${ic(inst?"swap":"dl","sm")}</button>`):""}<button class="ib" data-vu="${i}" aria-label="Open on Modrinth" title="Open on Modrinth">${ic("link","sm")}</button></div></div>`}).join(""):`<div class="empty">No versions match these filters.</div>`}</div>`;
     pj._list=list;
@@ -2420,32 +2732,46 @@ function drawFilters(){
 
 /* ---------- settings (modal, like the Modrinth app) ---------- */
 function settingsModal(sec="appearance"){
-  const nav=[["DISPLAY",[["appearance","Appearance","brush"]]],["INSTANCES",[["storage","Storage","folder"],["launch","Launch","play"],["playtime","Playtime","clock"]]],["INSTANCE DEFAULTS",[["java","Java &amp; memory","cpu"],["window","Window","monitor"],["hooks","Launch hooks","terminal"],["syncing","Syncing","refresh"]]],["INTEGRATIONS",[["accounts","Microsoft account","key"],["curseforge","CurseForge key","key"],["discord","Discord","play"]]],["ABOUT",[["about","About Orbit","info"]]]];
+  const nav=[["DISPLAY",[["appearance","Appearance","brush"]]],["INSTANCES",[["storage","Storage","folder"],["disk","Disk &amp; recycle bin","trash"],["launch","Launch","play"],["playtime","Playtime","clock"]]],["INSTANCE DEFAULTS",[["java","Java &amp; memory","cpu"],["window","Window","monitor"],["hooks","Launch hooks","terminal"],["syncing","Syncing","refresh"]]],["INTEGRATIONS",[["accounts","Microsoft account","key"],["curseforge","CurseForge key","key"],["discord","Discord","play"]]],["ABOUT",[["about","About Orbit","info"]]]];
   openOver(`<div class="modal-bg"><div class="smodal" role="dialog" aria-label="Settings"><div class="shead"><h2>Settings</h2><button class="xb" id="sx" aria-label="Close">${ic("x")}</button></div>
   <div class="sbody"><div class="snav">${nav.map(([h,items])=>`<h4>${h}</h4>`+items.map(([k,t,i])=>`<button data-sec="${k}" class="${k===sec?"on":""}">${ic(i,"sm")}${t}</button>`).join("")).join("")}</div><div class="spane" id="sp"></div></div></div></div>`);
   $("#sx").onclick=closeOver;
   ov().querySelectorAll("[data-sec]").forEach(b=>b.onclick=()=>settingsModal(b.dataset.sec));
-  api("/settings").then(s=>{S.settings=s;({appearance:pAppearance,storage:pStorage,launch:pLaunch,java:pJava,window:pWindow,hooks:pHooks,syncing:pSyncing,playtime:pPlaytime,accounts:pAccounts,curseforge:pCF,discord:pDiscord,about:pAbout})[sec]($("#sp"))});
+  api("/settings").then(s=>{S.settings=s;({appearance:pAppearance,disk:pDisk,storage:pStorage,launch:pLaunch,java:pJava,window:pWindow,hooks:pHooks,syncing:pSyncing,playtime:pPlaytime,accounts:pAccounts,curseforge:pCF,discord:pDiscord,about:pAbout})[sec]($("#sp"))});
 }
-const AC=[["Theme default",""],["Orbit green","#1bd96a"],["Blue","#4c8dff"],["Purple","#a56bff"],["Pink","#ff5fa2"],["Orange","#ff9a3c"],["Red","#ff496e"],["Teal","#2ad4c9"]];
-const THEME_ACC={blackout:"#000","christmas-light":"#c8222d","christmas-dark":"#d6313d","halloween-light":"#e8650a","halloween-dark":"#ff7a18",glitch:"#00e5ff",synthwave:"#ff2fb8",aurora:"#2fe0a8"};
+const AC=[["Theme default",""],["Orbit green","#1bd96a"],["Blue","#4c8dff"],["Purple","#a56bff"],["Pink","#ff5fa2"],["Orange","#ff9a3c"],["Red","#ff496e"],["Teal","#2ad4c9"],["Gold","#f4c95d"],["Lime","#a3e635"],["Sky","#38bdf8"],["Rose","#fb7185"]];
+const thAcc=k=>k==="custom"?customCfg().accent:THEME_ACC[k];
+const THEME_ACC={"tokyo-night":"#7aa2f7","nord":"#88c0d0","dracula":"#bd93f9","gruvbox":"#fabd2f","solarized-dark":"#2aa198","rose-pine":"#ebbcba","forest":"#a3d95b","mocha":"#e0a96d","crimson":"#ff4d63","sunset":"#ff7a59","solarized-light":"#2aa198","sakura-light":"#f06292","mint-light":"#1fbf9f","sepia-light":"#c4812f","lavender-light":"#9b80f5","space":"#7c9cff","ocean":"#29b6f6",blackout:"#000","christmas-light":"#c8222d","christmas-dark":"#d6313d","halloween-light":"#e8650a","halloween-dark":"#ff7a18",glitch:"#00e5ff",synthwave:"#ff2fb8",aurora:"#2fe0a8"};
 const SNL={snow_height:[4,10,20,34,50,70,100],snow_fall:[1,2,5,10,15,25,40,60,80,100],mouse_radius:[0,10,20,30,40,50,60,70,80,90,100],plow_every:[0,15,30,60,120,300]},SNU={snow_height:v=>v+" px",snow_fall:v=>v+"%",mouse_radius:v=>v?v+"%":"Off",plow_every:v=>v?(v<60?v+" sec":(v/60)+" min"):"Off"},SND={snow_height:34,snow_fall:10,mouse_radius:50,plow_every:60};
+/* Settings > Appearance > Make your own: three colours, the rest is derived (see customCss) */
+function customBuilder(c){
+  const row=([k,l])=>`<div class="cacc"><span class="l" style="min-width:150px">${l}</span><input type="color" data-cc="${k}" aria-label="${l}" value="${c[k]}"><input type="text" data-cx="${k}" maxlength="7" spellcheck="false" aria-label="${l} as hex" value="${c[k]}"></div>`;
+  return`<h3>Custom theme</h3><div class="d">Pick three colors and Orbit works out the borders, buttons and text, keeping the text readable. Light or dark is chosen from your colors. Changes apply as you pick.</div>
+  ${[["bg","Background"],["card","Cards and panels"],["accent","Accent"]].map(row).join("")}
+  <div class="note" id="cwarn" role="status" style="${customWorst<4.5?"":"display:none"}">These colors can't give readable text everywhere. Try making the background and the cards both light, or both dark.</div>
+  <div class="gap" style="margin:9px 0 25px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm" data-cs="dark">Start from dark colors</button><button class="btn sm" data-cs="light">Start from light colors</button></div>`}
 function pAppearance(p){
   const cur=S.settings.theme||"oled",animOn=S.settings.animations!==false,snH=Math.max(4,Math.min(100,+S.settings.snow_height||34)),snS=Math.max(1,Math.min(100,S.settings.snow_fall!=null?+S.settings.snow_fall:Math.round((+S.settings.snow_speed||100)/10))),xmas=/^christmas/.test(cur),hallo=/^halloween/.test(cur),snR=Math.max(0,Math.min(100,S.settings.mouse_radius!=null&&!isNaN(+S.settings.mouse_radius)?+S.settings.mouse_radius:50)),plE=S.settings.plow_every!=null?+S.settings.plow_every:60,rcOn=S.settings.snow_rclick!==false,batOn=UF().batsave!==false;
   /* snow settings are steppers (- value +) that walk through a ladder of sensible values */
   const stp=(key,lab,val)=>`<div class="field" style="margin-top:${key==="snow_height"?0:16}px"><label class="l">${lab}</label><div class="ramf stp"><button class="btn sm" data-sn="${key}" data-d="-1" aria-label="Decrease ${lab.toLowerCase()}">−</button><span class="rl" id="${key}_l" aria-live="polite">${val}</span><button class="btn sm" data-sn="${key}" data-d="1" aria-label="Increase ${lab.toLowerCase()}">+</button></div></div>`;
   /* single themes: [key,label,bg,card,line]; dual themes: one slot, left half = Light, right half = Dark */
-  const th=[[ "dark","Dark","#16181c","#26292f","#4a4f58"],["light","Light ☀","#f5f5f5","#ffffff","#2c2e31"],["oled","OLED ☾","#000","#16181c","#3a3f47"],["blackout","Black on black","#000","#000","#2c2e33"],["system","Sync with system","#000","#16181c","#3a3f47"],
+  const cu=customCfg(),
+  th=["Standard",["dark","Dark","#16181c","#26292f","#4a4f58"],["light","Light ☀","#f5f5f5","#ffffff","#2c2e31"],["oled","OLED ☾","#000","#16181c","#3a3f47"],["blackout","Black on black","#000","#000","#2c2e33"],["system","Sync with system","#000","#16181c","#3a3f47"],
+    "Dark themes",["nord","Nord","#2e3440","#3b4252","#88c0d0"],["gruvbox","Gruvbox","#1d2021","#282828","#fabd2f"],["solarized-dark","Solarized Dark","#00212b","#073642","#2aa198"],["rose-pine","Rosé Pine","#191724","#1f1d2e","#ebbcba"],
+    "Light themes",["solarized-light","Solarized Light ☀","#fdf6e3","#fffbf0","#2aa198"],["mint-light","Mint ☀","#eefaf5","#ffffff","#1fbf9f"],["lavender-light","Lavender ☀","#f5f2fd","#ffffff","#9b80f5"],
+    "Animated",
     {n:"Christmas 🎄",l:["christmas-light","#f7f2e9","#ffffff","#c8222d"],d:["christmas-dark","#0d1a14","#15291f","#d6313d"]},
     {n:"Halloween 🎃",l:["halloween-light","#f6efe3","#fffaf2","#e8650a"],d:["halloween-dark","#120a1c","#1e1230","#ff7a18"]},
-    ["glitch","Glitch","#05060a","#0c0e16","#00e5ff"],["synthwave","Synthwave","#140a2b","#1f1140","#ff2fb8"],["aurora","Aurora","#07131a","#0e2230","#2fe0a8"]];
+    ["glitch","Glitch","#05060a","#0c0e16","#00e5ff"],["synthwave","Synthwave","#140a2b","#1f1140","#ff2fb8"],["aurora","Aurora","#07131a","#0e2230","#2fe0a8"],["space","Space","#050816","#0d1226","#7c9cff"],["ocean","Ocean","#031722","#0a2a3b","#29b6f6"],["forest","Forest","#0f140d","#1a2316","#a3d95b"],["sakura-light","Sakura ☀","#fdf2f5","#ffffff","#f06292"],["tokyo-night","Tokyo Night","#16161e","#1a1b26","#7aa2f7"],["dracula","Dracula","#21222c","#282a36","#bd93f9"],["crimson","Crimson","#0f0809","#1c1012","#ff4d63"],["sunset","Sunset","#1a0e1f","#251429","#ff7a59"],["mocha","Mocha","#17110d","#231a14","#e0a96d"],["sepia-light","Sepia ☀","#f4ecd8","#fbf6e9","#c4812f"],
+    "Make your own",["custom","Custom ✎",cu.bg,cu.card,cu.accent,customLight(cu)]];
   const prev=(fg,ln,lt)=>`<div style="background:${fg}"><u style="background:${ln}"></u><s><i style="background:${lt?"#2c2e31":"#d6dbe0"}"></i><i style="background:${ln};width:60%"></i></s></div>`;
-  const one=([k,l,bg,fg,ln])=>`<button class="th ${cur===k?"on":""}" data-th="${k}"><div class="pv" style="background:${bg}">${prev(fg,ln,/light$/.test(k))}</div><div class="lb"><span class="rd"></span>${l}</div></button>`;
+  const pvh=(bg,fg,ln,lt)=>`<div class="pv" style="background:${bg}">${prev(fg,ln,lt)}</div>`,
+    one=([k,l,bg,fg,ln,lt])=>`<button class="th ${cur===k?"on":""}" data-th="${k}">${pvh(bg,fg,ln,lt!=null?lt:/light$/.test(k))}<div class="lb"><span class="rd"></span>${l}</div></button>`;
   const two=d=>{const half=([k,bg,fg,ln],tag,nm)=>`<button class="half pv ${cur===k?"on":""}" data-th="${k}" style="background:${bg}" aria-label="${d.n} ${nm}" aria-pressed="${cur===k}">${prev(fg,ln,nm==="light")}<span class="tag">${tag}</span></button>`,
       on=cur===d.l[0]||cur===d.d[0];
     return`<div class="th dual ${on?"on":""}" role="group" aria-label="${d.n}"><div class="hv">${half(d.l,"☀ Light","light")}${half(d.d,"☾ Dark","dark")}</div><div class="lb"><span class="rd"></span>${d.n}<span class="sub">${cur===d.l[0]?"Light":cur===d.d[0]?"Dark":"Light / Dark"}</span></div></div>`};
-  p.innerHTML=`<h3>Color theme</h3><div class="d">Select your preferred color theme across Orbit. Christmas and Halloween have a Light and a Dark side: click the half you want.</div><div class="themes">${th.map(t=>Array.isArray(t)?one(t):two(t)).join("")}</div>
-  <h3>Theme animations</h3><div class="d">Animated backgrounds and effects for the Christmas, Halloween, Glitch, Synthwave and Aurora themes. The interactive snow, webs and dust only appear on Home and Servers.</div>
+  p.innerHTML=`<h3>Color theme</h3><div class="d">Select your preferred color theme across Orbit. Christmas and Halloween have a Light and a Dark side: click the half you want. Pick Custom to build your own.</div><div class="themes">${th.map(t=>typeof t==="string"?`<div class="thh">${t}</div>`:Array.isArray(t)?one(t):two(t)).join("")}</div>${cur==="custom"?customBuilder(cu):""}
+  <h3>Theme animations</h3><div class="d">Animated backgrounds and effects for every theme in the Animated group (Christmas, Halloween, Glitch, Synthwave, Aurora, Space, Ocean, Forest, Sakura, Tokyo Night, Dracula, Crimson, Sunset, Mocha and Sepia). The interactive extras (snow, webs, fish, bats and so on) only appear on Home and Servers.</div>
   <div class="tgl" id="an" role="switch" tabindex="0" aria-checked="${animOn}">Theme animations: ${animOn?"On":"Off"}<span class="sw ${animOn?"on":""}"></span></div>
   <div class="tgl" id="bs" role="switch" tabindex="0" aria-checked="${batOn}">Pause animations on low battery<span class="sw ${batOn?"on":""}"></span></div>
   <div class="note" style="margin-top:7px">Saves power: effects stop while your laptop is unplugged at 50% or less.</div>
@@ -2460,10 +2786,18 @@ function pAppearance(p){
   <h3 style="margin-top:25px">High contrast</h3><div class="d">Stronger text and borders and a clear focus outline, for easier reading.</div>
   <div class="tgl" id="hc" role="switch" tabindex="0" aria-checked="${S.settings.high_contrast!==false}">High contrast mode<span class="sw ${S.settings.high_contrast!==false?"on":""}"></span></div>
   <h3 style="margin-top:25px">Accent color</h3><div class="d">Used for buttons, highlights and links. "Theme default" keeps each theme's own colour. Text colors are adjusted to stay readable.</div>
-  <div class="swts" id="acs">${AC.map(([n,h])=>`<button class="swt ${(S.settings.accent||"")===h?"on":""}" data-ac="${h}" title="${n}" aria-label="${n}" style="background:${h||THEME_ACC[cur]||"#1bd96a"}"></button>`).join("")}</div>
-  <div class="cacc"><span class="l">Custom color</span><input type="color" id="acc" aria-label="Pick a custom accent color" value="${/^#[0-9a-f]{6}$/i.test(S.settings.accent||"")?S.settings.accent:(/^#[0-9a-f]{6}$/i.test(THEME_ACC[cur]||"")?THEME_ACC[cur]:"#1bd96a")}"><input type="text" id="acx" maxlength="7" spellcheck="false" placeholder="#rrggbb" aria-label="Accent color as hex" value="${esc(S.settings.accent||"")}"><button class="btn sm" id="acap">Apply</button></div>
+  <div class="swts" id="acs">${AC.map(([n,h])=>`<button class="swt ${(S.settings.accent||"")===h?"on":""}" data-ac="${h}" title="${n}" aria-label="${n}" style="background:${h||thAcc(cur)||"#1bd96a"}"></button>`).join("")}</div>
+  <div class="cacc"><span class="l">Custom color</span><input type="color" id="acc" aria-label="Pick a custom accent color" value="${/^#[0-9a-f]{6}$/i.test(S.settings.accent||"")?S.settings.accent:(/^#[0-9a-f]{6}$/i.test(thAcc(cur)||"")?thAcc(cur):"#1bd96a")}"><input type="text" id="acx" maxlength="7" spellcheck="false" placeholder="#rrggbb" aria-label="Accent color as hex" value="${esc(S.settings.accent||"")}"><button class="btn sm" id="acap">Apply</button></div>
   <div class="note" style="margin-top:7px">${S.settings.accent?`Accent: ${esc(S.settings.accent)}`:"Accent: theme default"}</div>`;
-  p.querySelectorAll("[data-th]").forEach(b=>b.onclick=async()=>{const t=b.dataset.th;S.settings.theme=t;applyTheme(t);FX.sync();S.settings=await api("/settings","POST",{theme:t});pAppearance(p)});
+  p.querySelectorAll("[data-th]").forEach(b=>b.onclick=async()=>{const t=b.dataset.th;const was=S.settings.theme||"oled";if(t!==was)S.settings.accent="";S.settings.theme=t;applyTheme(t);FX.sync();S.settings=await api("/settings","POST",{theme:t});applyTheme(t);FX.sync();pAppearance(p)});
+  if(cur==="custom"){
+    /* live: apply while dragging (nothing is sent); saved: when the picker closes or Enter is pressed */
+    const live=o=>{S.settings.ui_flags={...UF(),custom:{...customCfg(),...o}};applyTheme("custom");const d=customCfg(),b=p.querySelector('[data-th="custom"] .pv'),w=$("#cwarn");if(b)b.outerHTML=pvh(d.bg,d.card,d.accent,customLight(d));if(w)w.style.display=customWorst<4.5?"":"none"},
+      save=o=>ufSet({custom:{...customCfg(),...o}});
+    p.querySelectorAll("[data-cc]").forEach(i=>{const k=i.dataset.cc,t=p.querySelector(`[data-cx="${k}"]`);i.oninput=()=>{t.value=i.value;live({[k]:i.value})};i.onchange=()=>save({[k]:i.value})});
+    p.querySelectorAll("[data-cx]").forEach(t=>{const k=t.dataset.cx,go=()=>{const h=hexOf(t.value);if(!h){toast("Enter a color like #ff8800",3500);return}t.value=h;p.querySelector(`[data-cc="${k}"]`).value=h;live({[k]:h});save({[k]:h})};t.onchange=go;t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}}});
+    p.querySelectorAll("[data-cs]").forEach(b=>b.onclick=async()=>{await ufSet({custom:{...(b.dataset.cs==="light"?CT_LIGHT:CT_DARK)}});applyTheme("custom");pAppearance(p)});
+  }
   const anT=async()=>{const v=S.settings.animations===false;S.settings.animations=v;applyLook();try{S.settings=await api("/settings","POST",{animations:v})}catch(e){toast(e.message,4000)}pAppearance(p)};
   $("#an").onclick=anT;$("#an").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();anT()}};
   if(xmas||hallo){
@@ -2624,9 +2958,9 @@ function pCF(p){
 }
 function pTL(p){
   const s=S.settings;
-  p.innerHTML=`<h3>TLauncher folder</h3><div class="d">Orbit imports TLauncher versions from here, and "Use in TLauncher" on an instance writes a version into this folder's <code>versions</code> folder. This is TLauncher's game folder, normally <code>.minecraft</code>.</div>
+  p.innerHTML=`<h3>TLauncher folder</h3><div class="d">Orbit imports TLauncher versions from here. This is TLauncher's game folder, normally <code>.minecraft</code>.</div>
   <div class="path"><input type="text" id="td" value="${esc(s.tl_dir)}" spellcheck="false" aria-label="TLauncher folder"><button class="btn" id="tb">${ic("folder","sm")}Browse</button></div>
-  <div class="note">${s.tl_is_default?"This is the default (.minecraft).":`Default: <span style="user-select:all">${esc(s.tl_default)}</span>`}<br>Fabric and Quilt work on their own. Forge and NeoForge need Java installed, because Orbit runs their official installer into this folder.</div>
+  <div class="note">${s.tl_is_default?"This is the default (.minecraft).":`Default: <span style="user-select:all">${esc(s.tl_default)}</span>`}</div>
   <div class="gap" style="margin-top:18px"><button class="btn brand" id="ts" disabled>Save folder</button>${s.tl_is_default?"":'<button class="btn" id="tr">Reset to default</button>'}</div>`;
   const chk=()=>{$("#ts").disabled=$("#td").value.trim()===s.tl_dir||!$("#td").value.trim()};
   $("#td").oninput=chk;
@@ -2649,9 +2983,9 @@ function pImport(p){
 }
 async function startUpdate(){
   if(S.updBusy||!S.orbUpd)return;
-  let busy=false;try{busy=Object.keys((await api("/launch-status")).running||{}).length>0}catch(e){}
+  let busy=false;try{const r=await api("/app/running");busy=(r.instances||[]).length>0||(r.servers||[]).length>0}catch(e){}
   const notes=(S.orbUpd.notes||"").split("\n").slice(0,10).join("\n");
-  if(!await confirmBox({title:`Update Orbit to ${S.orbUpd.latest}?`,body:"Orbit will close, install the update and open again by itself."+(busy?"\n\nA game is running; it will be closed too. Save your world first.":""),notes:plainMd(notes),notesTitle:`What's new in ${S.orbUpd.latest}`,ok:"Update now"}))return;
+  if(!await confirmBox({title:`Update Orbit to ${S.orbUpd.latest}?`,body:"Orbit will close, install the update and open again by itself."+(busy?"\n\nA game or server is running; it will be closed properly first, the same as when you close Orbit. Save your world first.":""),notes:plainMd(notes),notesTitle:`What's new in ${S.orbUpd.latest}`,ok:"Update now"}))return;
   S.updBusy=true;topbar();
   try{await api("/update/install","POST",{})}catch(e){S.updBusy=false;topbar();toast(e.message,8000)}
 }
@@ -2671,7 +3005,7 @@ async function checkUpdate(quiet){
     if(i.last_error)toast("The last update didn't finish; the old version was kept. "+i.last_error,12000);
     if(!i.updater)return null;
     const r=await api("/update/check","POST",{});
-    S.orbUpd=r.available?r:null;topbar();return r;
+    S.orbUpd=r.available?r:null;topbar();if(r.available&&S.settings&&S.settings.auto_update)api("/update/stage","POST",{}).catch(()=>{});return r;
   }catch(e){if(!quiet)throw e;return null}
 }
 function pAbout(p){
@@ -2679,8 +3013,10 @@ function pAbout(p){
   <h3 style="margin-top:25px">Welcome tour</h3><div class="d">A short guided tour of the main parts of Orbit.</div><div class="gap" style="justify-content:flex-start"><button class="btn sm" id="tourb">Replay the tour</button></div>
   <h3 style="margin-top:25px">Updates</h3><div class="d" id="upv">Checking this version...</div>
   <div class="gap" style="justify-content:flex-start;margin-top:9px"><button class="btn brand" id="upc">${ic("refresh","sm")}Check for updates</button><button class="btn" id="upi" style="display:none">${ic("dl","sm")}Update now</button></div>
-  <div class="note" id="ups" style="margin-top:11px;display:none"></div>`;
+  <div class="note" id="ups" style="margin-top:11px;display:none"></div>
+  <label class="tog" style="margin-top:16px"><input type="checkbox" id="aup" ${S.settings.auto_update?"checked":""}> Install updates automatically when I close Orbit</label><div class="meta" style="margin-top:4px">Orbit downloads nothing in the background. When an update is found, it is installed after you quit, and you open the new version next time.</div>`;
   $("#tourb").onclick=()=>welcome(true);
+  $("#aup").onchange=async e=>{try{S.settings=await api("/settings","POST",{auto_update:e.target.checked});if(e.target.checked&&S.orbUpd)api("/update/stage","POST",{}).catch(()=>{})}catch(x){toast(x.message)}};
   const msg=(t,err)=>{const e=$("#ups");e.style.display=t?"":"none";e.textContent=t||"";e.style.whiteSpace="pre-wrap";e.style.color=err?"var(--red,#ff6b6b)":""};
   api("/update/info").then(i=>{
     $("#upv").textContent="Version "+i.version+(i.updater?"":" · updates aren't available in this install (orbit-updater is missing)");
@@ -2734,5 +3070,277 @@ function welcome(force){
   const key=e=>{if(e.key==="Escape"){e.stopPropagation();end()}else if(e.key==="ArrowRight"&&i<L.length-1){i++;draw()}else if(e.key==="ArrowLeft"&&i>0){i--;draw()}};
   document.addEventListener("keydown",key,true);addEventListener("resize",draw);draw()}
 
-(async()=>{try{S.tasks=(await api("/tasks")).tasks.map(t=>t.status==="running"?{...t,status:"error",sub:"Interrupted"}:t)}catch(e){}try{S.settings=await api("/settings");applyLook()}catch(e){}reportTz();setInterval(reportTz,15*60*1000);load("home");setTimeout(welcome,600);pollRun();checkUpdate(true);setInterval(()=>checkUpdate(true),6*60*60*1000)})();
+/* ---------- mod list export ---------- */
+function modListText(d,list,fmt){
+  const src=x=>x.source==="curseforge"?"CurseForge":x.source==="modrinth"?"Modrinth":x.source==="modpack"?"Modpack":"Imported";
+  const row=x=>[x.title,x.version||x.filename,TSING[x.type]||"mod",src(x),x.disabled?"disabled":"enabled",x.url||""];
+  if(fmt==="csv"){const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':String(v);return[["Name","Version","Type","Source","Status","Link"],...list.map(row)].map(r=>r.map(q).join(",")).join("\n")}
+  if(fmt==="md")return`# ${d.name}\n\n${LOADERS[d.loader]} ${d.mc} - ${list.length} item${list.length===1?"":"s"}\n\n| Name | Version | Type | Source | Status |\n| --- | --- | --- | --- | --- |\n`+list.map(x=>{const r=row(x);return`| ${x.url?`[${r[0]}](${x.url})`:r[0]} | ${r[1]} | ${r[2]} | ${r[3]} | ${r[4]} |`}).join("\n")
+  return`${d.name} (${LOADERS[d.loader]} ${d.mc})\n`+list.map(x=>`- ${x.title} ${x.version||""}${x.disabled?" [disabled]":""}`.replace(/ +/g," ")).join("\n")}
+function modListModal(d,list){
+  let fmt="txt";
+  openOver(`<div class="modal-bg"><div class="modal" role="dialog" aria-label="Export list" style="width:640px"><h2>Export list</h2><div class="note" style="margin-top:0">${list.length} item${list.length===1?"":"s"} (what the Content tab is showing now).</div>
+  <div class="fl" style="margin:10px 0">${[["txt","Plain text"],["md","Markdown"],["csv","CSV"]].map(([k,l])=>`<button class="chp ${k===fmt?"on":""}" data-f="${k}">${l}</button>`).join("")}</div>
+  <textarea id="mlt" readonly style="width:100%;height:260px;font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical"></textarea>
+  <div class="gap" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="mlc">Close</button><button class="btn" id="mls">Save file</button><button class="btn brand" id="mlp">${ic("copy","sm")}Copy</button></div></div></div>`);
+  const draw=()=>{$("#mlt").value=modListText(d,list,fmt);ov().querySelectorAll("[data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===fmt))};
+  ov().querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{fmt=b.dataset.f;draw()});
+  $("#mlc").onclick=closeOver;
+  $("#mlp").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText($("#mlt").value).then(()=>toast("List copied",1800)).catch(()=>toast("Couldn't copy",2500));
+  $("#mls").onclick=()=>{const a=document.createElement("a"),t={txt:"text/plain",md:"text/markdown",csv:"text/csv"}[fmt];a.href=URL.createObjectURL(new Blob([$("#mlt").value],{type:t+";charset=utf-8"}));a.download=(d.name.replace(/[^\w.-]+/g,"_")||"mods")+"-list."+fmt;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+  draw();$("#mlt").focus()}
+
+/* ---------- command palette (Ctrl+K) and keyboard shortcuts ---------- */
+function paletteItems(){
+  const L=[],pg=(t,i,f)=>L.push({t,i,k:"Go to",f});
+  pg("Home","home",()=>go("home"));pg("Discover content","compass",()=>go("browse"));pg("Screenshots","image",()=>go("shots"));pg("Servers","server",()=>go("servers"));
+  L.push({t:"New instance",i:"plus",k:"Action",f:()=>createModal()});
+  L.push({t:"Settings",i:"set",k:"Action",f:()=>settingsModal()});
+  [["appearance","Appearance"],["storage","Storage"],["disk","Disk & recycle bin"],["launch","Launch"],["playtime","Playtime"],["java","Java & memory"],["window","Window"],["hooks","Launch hooks"],["syncing","Syncing"],["accounts","Microsoft account"],["curseforge","CurseForge key"],["discord","Discord"],["about","About Orbit / updates"]].forEach(([k,n])=>L.push({t:"Settings: "+n,i:"set",k:"Settings",f:()=>settingsModal(k)}));
+  L.push({t:"Keyboard shortcuts",i:"info",k:"Help",f:()=>shortcutsModal()});
+  L.push({t:"Check for updates",i:"refresh",k:"Action",f:()=>checkUpdate(false)});
+  L.push({t:"Switch between light and dark theme",i:"brush",k:"Action",f:async()=>{const cur=document.documentElement.dataset.theme||"",light=/light$/.test(cur);try{S.settings=await api("/settings","POST",{theme:light?"oled":"light"});applyLook()}catch(e){toast(e.message)}}});
+  const run=S.run||{};
+  [...S.instances].sort((a,b)=>(b.last_played||0)-(a.last_played||0)).forEach(i=>{
+    L.push({t:i.name,i:"box",k:"Open instance",sub:lbl(i).replace(/&amp;/g,"&"),f:()=>go("inst",i.id)});
+    const r=run[i.id]&&["installing","running"].includes(run[i.id].status);
+    L.push({t:"Open folder: "+i.name,i:"folder",k:"Folder",f:()=>openInst(i)});
+    L.push({t:"Copy path: "+i.name,i:"link",k:"Copy",f:()=>copyPath(i)});
+    L.push({t:(r?"Stop ":"Play ")+i.name,i:r?"x":"play",k:r?"Stop":"Play",sub:lbl(i).replace(/&amp;/g,"&"),f:()=>r?stopGame(i.id):play(i.id)})});
+  ((S.sv||{}).list||[]).forEach(v=>L.push({t:v.name,i:"server",k:"Open server",f:()=>go("srv",v.name)}));
+  return L}
+function paletteOpen(){
+  if($("#pal"))return;const items=paletteItems();let sel=0,res=items;
+  const root=document.createElement("div");root.id="pal";root.className="modal-bg";root.style.alignItems="start";root.style.paddingTop="12vh";
+  root.innerHTML=`<div class="modal pal" role="dialog" aria-label="Command palette" style="padding:14px;width:600px"><div class="sbar" style="margin:0 0 8px"><input type="text" id="pq" placeholder="Jump to an instance, play, open a page or a setting..." aria-label="Command palette"></div><div id="pl" role="listbox" style="max-height:52vh;overflow:auto"></div><div class="meta" style="padding:8px 6px 0">Up/Down to choose, Enter to run, Esc to close</div></div>`;
+  document.body.append(root);const q=root.querySelector("#pq"),pl=root.querySelector("#pl");
+  const end=()=>{root.remove();document.removeEventListener("keydown",key,true)};
+  const score=(t,w)=>{t=t.toLowerCase();if(t===w)return 100;if(t.startsWith(w))return 80;if(t.split(/[\s:]+/).some(x=>x.startsWith(w)))return 60;if(t.includes(w))return 40;let i=0;for(const ch of t){if(ch===w[i])i++;if(i===w.length)return 10}return 0};
+  const draw=()=>{const w=q.value.trim().toLowerCase();
+    const ws=w.split(/\s+/).filter(Boolean);
+    res=w?items.map(x=>{const h=x.t+" "+(x.sub||"");let tot=0;for(const p of ws){const v=score(h,p);if(!v){tot=0;break}tot+=v}return{x,s:tot}}).filter(r=>r.s>0).sort((a,b)=>b.s-a.s).map(r=>r.x):items.slice(0,30);
+    res=res.slice(0,40);sel=Math.min(sel,Math.max(0,res.length-1));
+    pl.innerHTML=res.length?res.map((x,n)=>`<div class="pit ${n===sel?"on":""}" data-n="${n}" role="option" style="display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;cursor:pointer;${n===sel?"background:var(--tint)":""}">${ic(x.i,"sm")}<div style="min-width:0;flex:1"><div style="color:var(--head);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.t)}</div>${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</div><span class="chip">${esc(x.k)}</span></div>`).join(""):`<div class="empty">Nothing matches.</div>`;
+    const on=pl.querySelector(".on");if(on)on.scrollIntoView({block:"nearest"});
+    pl.querySelectorAll(".pit").forEach(e=>{e.onmousemove=()=>{if(+e.dataset.n!==sel){sel=+e.dataset.n;draw()}};e.onclick=()=>pick(+e.dataset.n)})};
+  const pick=n=>{const x=res[n];if(!x)return;end();closePops();try{x.f()}catch(e){toast(e.message||"Couldn't do that.")}};
+  const key=e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();end()}
+    else if(e.key==="ArrowDown"){e.preventDefault();sel=Math.min(res.length-1,sel+1);draw()}
+    else if(e.key==="ArrowUp"){e.preventDefault();sel=Math.max(0,sel-1);draw()}
+    else if(e.key==="Enter"){e.preventDefault();pick(sel)}};
+  document.addEventListener("keydown",key,true);
+  root.onmousedown=e=>{if(e.target===root)end()};q.oninput=()=>{sel=0;draw()};draw();q.focus()}
+function shortcutsModal(){
+  const rows=[["Ctrl + K","Command palette: jump to anything"],["Ctrl + N","New instance"],["Ctrl + ,","Settings"],["/","Focus the search box on this page"],["Alt + Left / Right","Back / forward"],["Alt + 1 to 4","Home, Discover, Screenshots, Servers"],["?","This list"],["Esc","Close a window or menu"]];
+  openOver(`<div class="modal-bg"><div class="modal" role="dialog" aria-label="Keyboard shortcuts"><h2>Keyboard shortcuts</h2><div style="margin-top:8px">${rows.map(([k,v])=>`<div style="display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><kbd style="min-width:150px;font:600 13px ui-monospace,Consolas,monospace;color:var(--head)">${esc(k)}</kbd><span>${esc(v)}</span></div>`).join("")}</div><div class="gap" style="justify-content:flex-end;margin-top:18px"><button class="btn brand" id="shc">Close</button></div></div></div>`);
+  $("#shc").onclick=closeOver;$("#shc").focus()}
+addEventListener("keydown",e=>{
+  if(e.defaultPrevented||S.quitting)return;
+  const k=(e.key||""),c=e.ctrlKey||e.metaKey,t=e.target,typing=t&&t.closest&&t.closest("input,textarea,select,[contenteditable=true],.term");
+  if(c&&!e.shiftKey&&!e.altKey&&k.toLowerCase()==="k"){e.preventDefault();$("#pal")?$("#pal").remove():paletteOpen();return}
+  if($("#pal")||ov().innerHTML&&k!=="?"&&!c&&!e.altKey)return;
+  if(c&&!e.shiftKey&&k.toLowerCase()==="n"){e.preventDefault();if(!ov().innerHTML)createModal();return}
+  if(c&&k===","){e.preventDefault();if(!ov().innerHTML)settingsModal();return}
+  if(e.altKey&&!c){
+    if(k==="ArrowLeft"&&S.hi>0){e.preventDefault();step(-1)}else if(k==="ArrowRight"&&S.hi<S.hist.length-1){e.preventDefault();step(1)}
+    else if(["1","2","3","4"].includes(k)){e.preventDefault();go(["home","browse","shots","servers"][+k-1])}
+    return}
+  if(k==="Escape"&&t&&t.tagName==="INPUT"&&t.type==="text"&&t.closest("#main")&&!ov().innerHTML&&!document.querySelector(".pop")){if(t.value){t.value="";t.dispatchEvent(new Event("input",{bubbles:true}))}else t.blur();return}
+  if(typing||c||ov().innerHTML)return;
+  if(k==="/"){const i=document.querySelector("#main input[type=text]");if(i){e.preventDefault();i.focus();i.select()}}
+  else if(k==="?"){e.preventDefault();shortcutsModal()}
+},false);
+
+/* ---------- safety nets and conveniences: backups, snapshots, notes, storage, share codes, profiles, compare, recycle bin ---------- */
+const instBase=id=>"/instances/"+id,srvBase=n=>"/servers/"+enc(n);
+const REASON={manual:"Manual",launch:"Before launch",schedule:"Scheduled","pre-update":"Before update","pre-restore":"Before restore"};
+const tdate=ts=>new Date(ts*1000).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
+function toastUndo(msg,label,fn){const t=toast(msg,12000);const b=document.createElement("button");b.className="btn";b.style.marginLeft="12px";b.textContent=label;b.onclick=()=>{t.remove();fn()};t.append(b);return t}
+const fbusy=(b,t)=>{b.disabled=true;b.innerHTML=`<span class="spin"></span>${t||""}`};
+
+/* Backups tab (instances and servers): back up now, automatic backups, keep N, restore */
+async function backupsPanel(box,base,o={}){
+  box.innerHTML='<div class="empty"><span class="spin"></span></div>';
+  let r;try{r=await api(base+"/backups")}catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}
+  if(!box.isConnected)return;
+  const c=r.config,run=r.running,srv=!!o.server;
+  box.innerHTML=`<div class="row c" style="margin-bottom:12px"><div class="grow"><h2 class="sec" style="margin:0;font-size:19px">World backups</h2><div class="meta">${r.worlds.length?`${r.worlds.length} world${r.worlds.length===1?"":"s"}: ${esc(r.worlds.join(", "))}`:"No worlds yet. They show up here once the world has been created."}</div></div><button class="btn brand" id="bkn" ${r.worlds.length?"":"disabled"}>${ic("hist","sm")}Back up now</button></div>
+  ${run?`<div class="note" style="margin:0 0 12px">${srv?"The server is running. You can still back up (Orbit pauses saving for a moment), but stop it to restore a backup.":"The game is running. You can still back up, but close it to restore a backup."}</div>`:""}
+  <div class="card" style="margin-bottom:14px"><label class="tog" style="margin:0"><input type="checkbox" id="bka" ${c.auto?"checked":""}> ${srv?"Back up before each start":"Back up before each launch"} <span class="meta">&nbsp;(only if the worlds changed since the last backup)</span></label>
+   <div class="gap" style="justify-content:flex-start;margin-top:12px;flex-wrap:wrap"><span class="meta">Keep the last</span><select class="sel" id="bkk" aria-label="Backups to keep">${[2,3,5,10,20,50].map(n=>`<option ${n===c.keep?"selected":""}>${n}</option>`).join("")}</select><span class="meta">backups</span>
+   ${srv?`<span class="meta" style="margin-left:16px">Schedule</span><select class="sel" id="bks" aria-label="Backup schedule">${[[0,"Off"],[1,"Every hour"],[3,"Every 3 hours"],[6,"Every 6 hours"],[12,"Every 12 hours"],[24,"Daily"]].map(([h,l])=>`<option value="${h}" ${h===c.schedule_hours?"selected":""}>${l}</option>`).join("")}</select>`:""}</div></div>
+  <div class="tbl">${r.items.length?r.items.map(b=>`<div class="wrow"><div class="wi">${ic("hist")}</div><div class="grow" style="min-width:0"><div class="nm" style="font-weight:600;color:var(--head)">${esc(tdate(b.ts))}<span class="badge">${esc(REASON[b.reason]||b.reason)}</span></div><div class="sub">${fsize(b.size)}${b.worlds.length?" &middot; "+esc(b.worlds.join(", ")):""} &middot; ${esc(playedAgo(b.ts).toLowerCase())}</div></div><button class="btn sm" data-rs="${esc(b.id)}" ${run?"disabled":""}>Restore</button><button class="ib" data-dl="${esc(b.id)}" aria-label="Delete this backup" title="Delete">${ic("trash","sm")}</button></div>`).join(""):'<div class="empty" style="padding:26px">No backups yet. Click "Back up now" to make the first one.</div>'}</div>
+  <div class="gap" style="justify-content:flex-start;margin-top:14px"><button class="btn" id="bko">${ic("folder","sm")}Open backups folder</button>${o.snap?`<button class="btn" id="bksn">${ic("hist","sm")}${esc(o.snap.label)}</button>`:""}</div>`;
+  const post=async(p,b,msg)=>{try{await api(base+"/backups"+p,"POST",b||{});if(msg)toast(msg,3500)}catch(e){toast(e.message,7000)}if(box.isConnected)backupsPanel(box,base,o)};
+  $("#bkn").onclick=()=>{fbusy($("#bkn"),"Backing up...");post("",{},"Backup saved")};
+  $("#bka").onchange=e=>post("/config",{auto:e.target.checked});
+  $("#bkk").onchange=e=>post("/config",{keep:+e.target.value});
+  if($("#bks"))$("#bks").onchange=e=>post("/config",{schedule_hours:+e.target.value});
+  box.querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Restore this backup?",body:"The worlds in it replace the current ones. What is there now is saved first as a \"Before restore\" backup, so you can go back.",ok:"Restore"}))return;fbusy(b);post("/restore",{id:b.dataset.rs},"Backup restored")});
+  box.querySelectorAll("[data-dl]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Delete this backup?",body:"This can't be undone.",ok:"Delete",danger:true}))return;post("/delete",{id:b.dataset.dl})});
+  $("#bko").onclick=()=>api(base+"/backups/open","POST",{}).catch(e=>toast(e.message));
+  if($("#bksn"))$("#bksn").onclick=o.snap.open;
+}
+
+/* Snapshots of mods / packs: the one-click undo for updates */
+async function snapModal(base,o={}){
+  let r;try{r=await api(base+"/snapshots")}catch(e){return toast(e.message,6000)}
+  const what=o.what||"mods, resource packs and shaders";
+  openOver(`<div class="modal-bg"><div class="modal" style="width:640px;max-width:96vw"><div class="row c" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Snapshots</h2><button class="xb" id="snx" aria-label="Close">${ic("x")}</button></div>
+  <div class="note" style="margin:0 0 14px">A snapshot is a copy of your ${what} and of what Orbit knows about them. Restore one to undo an update. Orbit takes one before each update (when that stays ticked) and keeps the last ${r.config.snap_keep}.</div>
+  <div class="gap" style="justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap"><button class="btn brand" id="snn">${ic("hist","sm")}Take a snapshot now</button><label class="tog" style="margin:0"><input type="checkbox" id="snw"> Include worlds</label></div>
+  ${r.running?`<div class="note" style="margin:0 0 12px">Close ${o.server?"the server":"the game"} to restore a snapshot.</div>`:""}
+  <div class="tbl" style="max-height:340px;overflow-y:auto">${r.items.length?r.items.map(b=>`<div class="wrow"><div class="wi">${ic("hist")}</div><div class="grow" style="min-width:0"><div class="nm" style="font-weight:600;color:var(--head)">${esc(tdate(b.ts))}<span class="badge">${esc(REASON[b.reason]||b.reason)}</span></div><div class="sub">${fsize(b.size)}${b.worlds.length?" &middot; with worlds":""} &middot; ${esc(playedAgo(b.ts).toLowerCase())}</div></div><button class="btn sm" data-rs="${esc(b.id)}" ${r.running?"disabled":""}>Restore</button><button class="ib" data-dl="${esc(b.id)}" aria-label="Delete this snapshot" title="Delete">${ic("trash","sm")}</button></div>`).join(""):'<div class="empty" style="padding:26px">No snapshots yet.</div>'}</div></div></div>`);
+  $("#snx").onclick=closeOver;
+  const post=async(p,b,msg)=>{try{await api(base+"/snapshots"+p,"POST",b||{});if(msg)toast(msg,3500);return true}catch(e){toast(e.message,7000);return false}};
+  $("#snn").onclick=async()=>{fbusy($("#snn"),"Saving...");await post("",{worlds:$("#snw").checked},"Snapshot saved");snapModal(base,o)};
+  ov().querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Restore this snapshot?",body:`Your ${what} go back to how they were then. What is there now is saved first as a "Before restore" snapshot.`,ok:"Restore"}))return;fbusy(b);
+    if(await post("/restore",{id:b.dataset.rs},"Snapshot restored")){closeOver();o.after&&o.after()}else snapModal(base,o)});
+  ov().querySelectorAll("[data-dl]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Delete this snapshot?",body:"This can't be undone.",ok:"Delete",danger:true}))return;await post("/delete",{id:b.dataset.dl});snapModal(base,o)});
+}
+
+/* Content tab extras: the "undo the update" banner and mod profiles */
+function loadExtras(d,box){
+  if(S.exFor===d.id)return;S.exFor=d.id;S.snaps=[];S.prof={profiles:[],current:null};
+  Promise.all([api(instBase(d.id)+"/snapshots").then(r=>{S.snaps=r.items}).catch(()=>{}),api(instBase(d.id)+"/profiles").then(r=>{S.prof=r}).catch(()=>{})])
+    .then(()=>{if(S.itab==="content"&&S.inst===d.id&&box.isConnected)tContent(box,d)});
+}
+const reloadInst=async d=>{S.upd={};S.exFor=null;S.detail=await api("/instances/"+d.id);render()};
+const instSnap=d=>snapModal(instBase(d.id),{after:()=>reloadInst(d)});
+function snapBanner(){
+  const s=(S.snaps||[]).find(x=>x.reason==="pre-update");
+  if(!s||Date.now()/1000-s.ts>3*86400||S.snapHide===s.id)return"";
+  return`<div class="note" style="margin:0 0 12px;padding:8px 12px;border-radius:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="grow">Content was updated ${esc(playedAgo(s.ts).toLowerCase())}. Something not working?</span><button class="btn sm" id="sbu">${ic("hist","sm")}Undo the update</button><button class="ib" id="sbh" aria-label="Dismiss" title="Dismiss">${ic("x","sm")}</button></div>`;
+}
+function bindBanner(d){
+  const s=(S.snaps||[]).find(x=>x.reason==="pre-update");
+  if($("#sbh"))$("#sbh").onclick=()=>{S.snapHide=s.id;tContent($("#tabbody"),d)};
+  if($("#sbu"))$("#sbu").onclick=async()=>{
+    if(!await confirmBox({title:"Undo the update?",body:"Your mods, packs and shaders go back to how they were before the update. Worlds are left as they are unless the snapshot includes them.",ok:"Undo update"}))return;
+    const b=$("#sbu");fbusy(b,"Restoring...");
+    try{await api(instBase(d.id)+"/snapshots/restore","POST",{id:s.id});toast("Update undone",3500);await reloadInst(d)}catch(e){toast(e.message,7000);tContent($("#tabbody"),d)}};
+}
+/* Notes (instances and servers) saved to their own file by the backend */
+function bindNotes(nt,st,base){
+  if(!nt)return;let t,last="",ok=false;
+  const save=async()=>{const v=nt.value;if(!ok||v===last)return;try{await api(base+"/notes","POST",{text:v});last=v;st.textContent="Saved"}catch(e){st.textContent=e.message}};
+  api(base+"/notes").then(r=>{nt.value=last=r.text;ok=true}).catch(()=>{st.textContent="Couldn't load the notes"});
+  nt.oninput=()=>{st.textContent="";clearTimeout(t);t=setTimeout(save,900)};nt.onblur=()=>{clearTimeout(t);save()};
+}
+function sideHtml(){return`<div class="acc"><div class="t">Notes</div><textarea id="nt" maxlength="60000" placeholder="e.g. needs 6 GB, don't update Create" aria-label="Notes for this instance" style="min-height:96px"></textarea><div class="meta" id="nts" style="margin-top:5px;min-height:18px"></div></div>
+  <div class="acc"><div class="t">Storage</div><div id="stb" class="meta">Calculating...</div></div>`}
+function bindSide(m,d){bindNotes(m.querySelector("#nt"),m.querySelector("#nts"),instBase(d.id));storCard(m,d)}
+async function storCard(m,d){
+  const b=m.querySelector("#stb");if(!b)return;
+  try{
+    const u=await api("/disk");S.disk=Object.fromEntries(u.instances.map(x=>[x.id,x.total]));S.diskAt=Date.now();
+    const x=u.instances.find(i=>i.id===d.id);if(!x||!b.isConnected)return;
+    const parts=[["Worlds",x.worlds],["Mods and packs",x.content],["Logs",x.logs],["Other",x.other+x.screenshots]];
+    b.innerHTML=`<div style="color:var(--head);font-size:19px;font-weight:700;margin-bottom:8px">${fsize(x.total)}</div><div class="stack">${parts.map(([l,v],i)=>`<i class="dk${i}" style="width:${x.total?v/x.total*100:0}%" title="${l}"></i>`).join("")}</div>
+    ${parts.map(([l,v],i)=>`<div class="srow"><i class="dot2 dk${i}"></i><span class="grow">${l}</span><b>${fsize(v)}</b></div>`).join("")}${x.backups?`<div class="srow"><i class="dot2 dk4"></i><span class="grow">Backups (kept apart)</span><b>${fsize(x.backups)}</b></div>`:""}
+    <button class="btn" id="stc" style="margin:8px 0 0">${ic("trash","sm")}Clean up...</button>`;
+    $("#stc").onclick=()=>settingsModal("disk");
+  }catch(e){b.textContent=""}
+}
+
+/* Desktop shortcut, share code, import from code, compare */
+async function shortcutModal(i){
+  const win=/Win/i.test(navigator.platform),menu=win?"Start menu":"Applications menu";
+  const where=await dlg({title:"Create a shortcut",body:`A shortcut that opens Orbit and starts "${i.name}" straight away. If Orbit is already open it just starts the game.`,buttons:[{label:"Cancel",value:false},{label:menu,value:"menu"},{label:"Desktop",value:"desktop",kind:"brand"}]});
+  if(!where)return;
+  try{const r=await api(instBase(i.id)+"/shortcut","POST",{place:where});toast("Shortcut created: "+r.path,6000)}catch(e){toast(e.message,7000)}
+}
+async function shareModal(i){
+  let r;try{r=await api(instBase(i.id)+"/share","POST",{})}catch(e){return toast(e.message,6000)}
+  openOver(`<div class="modal-bg"><div class="modal" style="width:580px;max-width:96vw"><div class="row c" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Share ${esc(i.name)}</h2><button class="xb" id="shx" aria-label="Close">${ic("x")}</button></div>
+  <div class="note" style="margin:0 0 12px">Send this code to a friend. In Orbit they choose Create &gt; Import instance &gt; Share code, and get the same game version${i.loader==="vanilla"?"":`, ${LOADERS[i.loader]} and ${r.mods} project${r.mods===1?"":"s"}`} at the exact versions you use. Worlds, settings and files that aren't on Modrinth or CurseForge are not in the code; use Export modpack for those.</div>
+  <textarea class="ed" id="shc" readonly rows="5" style="font-family:monospace;font-size:12px;word-break:break-all" aria-label="Share code">${esc(r.code)}</textarea>
+  ${r.skipped.length?`<div class="note" style="margin-top:10px">Not included (not found on Modrinth or CurseForge): ${esc(r.skipped.slice(0,8).join(", "))}${r.skipped.length>8?` and ${r.skipped.length-8} more`:""}.</div>`:""}
+  <div class="gap" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="shd">Close</button><button class="btn brand" id="shk">${ic("copy","sm")}Copy code</button></div></div></div>`);
+  $("#shx").onclick=$("#shd").onclick=closeOver;$("#shc").onfocus=e=>e.target.select();
+  $("#shk").onclick=()=>navigator.clipboard.writeText(r.code).then(()=>toast("Code copied",2000)).catch(()=>{$("#shc").select();toast("Press Ctrl+C to copy",3000)});
+}
+function codeImportModal(){
+  openOver(`<div class="modal-bg"><div class="modal" style="width:580px;max-width:96vw"><div class="row c" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Import from a share code</h2><button class="xb" id="cix" aria-label="Close">${ic("x")}</button></div>
+  <textarea class="ed" id="cic" rows="4" placeholder="Paste the code here. It starts with ORB1-" style="font-family:monospace;font-size:12px;word-break:break-all" aria-label="Share code"></textarea>
+  <div class="note" id="cip" style="margin:10px 0 0;min-height:20px">Orbit makes a new instance and downloads the exact versions the code lists.</div>
+  <div class="field" style="margin-top:14px"><label class="l" for="cin">Name</label><input type="text" id="cin" placeholder="Taken from the code" maxlength="48"></div>
+  <div class="gap" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="cic2">Cancel</button><button class="btn brand" id="cii" disabled>${ic("dl","sm")}Import</button></div></div></div>`);
+  $("#cix").onclick=$("#cic2").onclick=closeOver;
+  let t,seq=0;
+  const check=async()=>{const code=$("#cic").value.trim(),n=++seq;$("#cii").disabled=true;if(!code){$("#cip").textContent="Orbit makes a new instance and downloads the exact versions the code lists.";return}
+    try{const r=await api("/share/inspect","POST",{code});if(n!==seq)return;$("#cip").textContent=`${r.name}: ${LOADERS[r.loader]||r.loader} ${r.mc}, ${r.mods} project${r.mods===1?"":"s"}${r.curseforge?` (${r.curseforge} from CurseForge, which needs your CurseForge key)`:""}.`;$("#cin").placeholder=r.name;$("#cii").disabled=false}
+    catch(e){if(n===seq)$("#cip").textContent=e.message}};
+  $("#cic").oninput=()=>{clearTimeout(t);t=setTimeout(check,250)};
+  $("#cii").onclick=async()=>{
+    const code=$("#cic").value.trim(),name=$("#cin").value.trim();closeOver();
+    const t2=toast("Importing...",120000),tk=addTask(name||"Shared instance","","Importing a shared instance");
+    try{const d=await api("/share/import","POST",{code,name,task:tk.id});t2.remove();endTask(tk,true);S.instances=(await api("/instances")).instances;
+      const bad=(d.log||[]).filter(x=>x.startsWith("!")).length;toast(bad?`Imported ${d.name}; ${bad} item${bad===1?"":"s"} couldn't be installed (see the instance log).`:`Imported ${d.name}`,6000);go("inst",d.id)}
+    catch(e){t2.remove();endTask(tk,false,e.message);toast(e.message,8000)}};
+}
+function compareModal(i,otherId){
+  const others=S.instances.filter(x=>x.id!==i.id);
+  if(!others.length)return toast("You need a second instance to compare with.",4000);
+  otherId=otherId||others[0].id;
+  openOver(`<div class="modal-bg"><div class="modal" style="width:760px;max-width:96vw"><div class="row c" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Compare instances</h2><button class="xb" id="cmx" aria-label="Close">${ic("x")}</button></div>
+  <div class="gap" style="justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap"><b style="color:var(--head)">${esc(i.name)}</b><span class="meta">compared with</span><select class="sel" id="cmo" aria-label="Instance to compare with">${others.map(x=>`<option value="${esc(x.id)}" ${x.id===otherId?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
+  <div id="cmr" style="max-height:60vh;overflow-y:auto"><div class="empty"><span class="spin"></span></div></div></div></div>`);
+  $("#cmx").onclick=closeOver;$("#cmo").onchange=e=>compareModal(i,e.target.value);
+  api(`/compare?a=${i.id}&b=${otherId}`).then(r=>{
+    const box=$("#cmr");if(!box)return;
+    const side=x=>`${LOADERS[x.loader]||x.loader} ${esc(x.mc)}${x.loader_version?" ("+esc(x.loader_version)+")":""} &middot; ${x.count} item${x.count===1?"":"s"}`;
+    const sec=(t,rows,cell)=>rows.length?`<h3 style="margin:16px 0 6px;font-size:15px">${t} <span class="chip">${rows.length}</span></h3>${rows.map(x=>`<div class="crow"><span class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(x.title)}<span class="meta"> &middot; ${esc(TSING[x.type]||x.type)}</span></span><span class="meta" style="text-align:right">${cell(x)}</span></div>`).join("")}`:"";
+    const dis=v=>v?" (off)":"";
+    box.innerHTML=`<div class="crow"><span class="meta" style="width:120px">${esc(r.a.name)}</span><span class="grow">${side(r.a)}</span></div><div class="crow"><span class="meta" style="width:120px">${esc(r.b.name)}</span><span class="grow">${side(r.b)}</span></div>
+    ${r.same_setup?"":`<div class="note" style="margin:10px 0 0">These two use a different game version or loader, so mods can differ for that reason alone.</div>`}
+    ${sec("Different versions",r.changed,x=>`${esc(x.a)}${dis(x.a_disabled)} &rarr; ${esc(x.b)}${dis(x.b_disabled)}`)}
+    ${sec("Only in "+esc(r.a.name),r.only_a,x=>esc(x.version)+dis(x.disabled))}
+    ${sec("Only in "+esc(r.b.name),r.only_b,x=>esc(x.version)+dis(x.disabled))}
+    ${sec("Switched on in one and off in the other",r.toggled,x=>`${esc(r.a.name)}: ${x.a_disabled?"off":"on"} &middot; ${esc(r.b.name)}: ${x.b_disabled?"off":"on"}`)}
+    <div class="meta" style="margin-top:14px">${r.same} item${r.same===1?"":"s"} identical in both.${!r.changed.length&&!r.only_a.length&&!r.only_b.length&&!r.toggled.length?" Nothing differs.":""}</div>`;
+  }).catch(e=>{const b=$("#cmr");if(b)b.innerHTML=`<div class="empty">${esc(e.message)}</div>`});
+}
+
+/* Settings > Disk and recycle bin */
+async function pDisk(p){
+  p.innerHTML=`<h3>Disk usage</h3><div class="d">What your instances and servers take up, and safe ways to free space. Worlds are never deleted from here.</div><div id="dk"><span class="spin"></span></div>
+  <h3 style="margin-top:32px">Recycle bin</h3><div class="d">Deleted instances and servers wait here, with their worlds, so a mistake can be undone.</div><div id="bn"></div>`;
+  drawDisk(p,true);drawBin(p);
+}
+async function drawDisk(p,refresh){
+  const box=p.querySelector("#dk");if(!box)return;
+  let u;try{u=await api("/disk"+(refresh?"?refresh=1":""))}catch(e){box.innerHTML=`<div class="note">${esc(e.message)}</div>`;return}
+  if(!box.isConnected)return;
+  S.disk=Object.fromEntries(u.instances.map(x=>[x.id,x.total]));S.diskAt=Date.now();
+  const row=(x,kind)=>`<div class="crow" data-k="${kind}" data-i="${esc(x.id)}"><span class="grow" style="min-width:0"><span class="nm ell" style="display:block;font-weight:600;color:var(--head)">${esc(x.name)}</span><span class="meta">Worlds ${fsize(x.worlds)} &middot; mods ${fsize(x.content)} &middot; logs ${fsize(x.logs)}${x.backups?` &middot; backups ${fsize(x.backups)}`:""}</span></span><b style="min-width:70px;text-align:right">${fsize(x.total)}</b>${x.logs>2e5?`<button class="btn sm" data-cl="${esc(x.id)}" title="Delete the log files and crash reports">Clear logs</button>`:""}</div>`;
+  const by=l=>[...l].sort((a,b)=>b.total-a.total);
+  box.innerHTML=`<div class="card" style="margin-bottom:14px"><div style="font-size:23px;font-weight:700;color:var(--head)">${fsize(u.total)}</div><div class="meta">in ${u.instances.length} instance${u.instances.length===1?"":"s"} and ${u.servers.length} server${u.servers.length===1?"":"s"}</div>
+   <div class="srow" style="margin-top:10px"><span class="grow">Game files shared by every instance (libraries, assets, Java)</span><b>${fsize(u.shared.total)}</b></div>
+   <div class="srow"><span class="grow">Backups and snapshots</span><b>${fsize(u.backups_total)}</b></div><div class="srow"><span class="grow">Recycle bin</span><b>${fsize(u.trash_total)}</b></div></div>
+  ${u.biggest_worlds.length?`<h3 style="font-size:15px;margin:18px 0 6px">Biggest worlds</h3>${u.biggest_worlds.map(w=>`<div class="crow"><span class="grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(w.world)}<span class="meta"> &middot; ${esc(w.owner)}</span></span><b>${fsize(w.size)}</b></div>`).join("")}<div class="meta" style="margin-top:6px">Back worlds up from the Backups tab of their instance or server. To free space, delete the ones you don't need from the Worlds tab.</div>`:""}
+  <h3 style="font-size:15px;margin:18px 0 6px">Instances</h3>${u.instances.length?by(u.instances).map(x=>row(x,"instance")).join(""):'<div class="meta">None yet.</div>'}
+  ${u.servers.length?`<h3 style="font-size:15px;margin:18px 0 6px">Servers</h3>${by(u.servers).map(x=>row(x,"server")).join("")}`:""}
+  <div class="gap" style="justify-content:flex-start;margin-top:16px;flex-wrap:wrap">${u.logs_total>2e5?`<button class="btn" id="cla">${ic("trash","sm")}Clear all logs (${fsize(u.logs_total)})</button>`:""}${u.orphans.length?`<button class="btn" id="cor" title="Backups whose instance or server no longer exists">${ic("trash","sm")}Delete backups of deleted items (${fsize(u.orphans.reduce((a,o)=>a+o.size,0))})</button>`:""}<button class="btn" id="crf">${ic("refresh","sm")}Recalculate</button></div>
+  <div class="meta" style="margin-top:8px">Shared game files are downloaded again when needed, so Orbit leaves them alone.</div>`;
+  const clean=async(what,kind,id,msg)=>{try{const r=await api("/disk/clean","POST",{what,kind,id});toast(`${msg} Freed ${fsize(r.freed)}.`,4000)}catch(e){toast(e.message,6000)}drawDisk(p,true);drawBin(p)};
+  box.querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>{fbusy(b);clean("logs",b.closest(".crow").dataset.k,b.dataset.cl,"Logs cleared.")});
+  if($("#cla"))$("#cla").onclick=async()=>{if(await confirmBox({title:"Clear all logs?",body:"Deletes the log files and crash reports of every instance and server that isn't running. Worlds and mods are not touched.",ok:"Clear logs"}))clean("logs","","","Logs cleared.")};
+  if($("#cor"))$("#cor").onclick=async()=>{if(await confirmBox({title:"Delete these backups?",body:"They belong to instances or servers that no longer exist, so nothing can restore from them but this. This can't be undone.",ok:"Delete",danger:true}))clean("orphans","","","Backups deleted.")};
+  $("#crf").onclick=()=>{box.innerHTML='<span class="spin"></span>';drawDisk(p,true)};
+}
+async function drawBin(p){
+  const box=p.querySelector("#bn");if(!box)return;
+  let r;try{r=await api("/trash")}catch(e){box.innerHTML=`<div class="note">${esc(e.message)}</div>`;return}
+  if(!box.isConnected)return;
+  S.settings.trash_days=r.days;
+  box.innerHTML=`<div class="gap" style="justify-content:flex-start;margin-bottom:12px;flex-wrap:wrap"><span class="meta">Keep deleted items for</span><select class="sel" id="bnd" aria-label="Days to keep deleted items">${[[0,"Don't keep (delete at once)"],[1,"1 day"],[3,"3 days"],[7,"7 days"],[14,"14 days"],[30,"30 days"]].map(([n,l])=>`<option value="${n}" ${n===r.days?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${r.items.length?r.items.map(x=>`<div class="crow"><span class="grow" style="min-width:0"><span class="nm ell" style="display:block;font-weight:600;color:var(--head)">${esc(x.name)}<span class="badge">${x.kind==="server"?"Server":"Instance"}</span></span><span class="meta">Deleted ${esc(playedAgo(x.deleted_at).toLowerCase())} &middot; ${fsize(x.size)}${x.expires_at?` &middot; removed for good ${esc(new Date(x.expires_at*1000).toLocaleDateString([],{dateStyle:"medium"}))}`:""}</span></span><button class="btn sm" data-br="${esc(x.key)}" data-bk="${x.kind}">Restore</button><button class="ib" data-bx="${esc(x.key)}" data-bk="${x.kind}" aria-label="Delete ${esc(x.name)} for good" title="Delete for good">${ic("trash","sm")}</button></div>`).join("")+`<div class="gap" style="justify-content:flex-start;margin-top:12px"><button class="btn danger" id="bne">${ic("trash","sm")}Empty the recycle bin</button></div>`:'<div class="meta">The recycle bin is empty.</div>'}`;
+  $("#bnd").onchange=async e=>{try{S.settings=await api("/settings","POST",{trash_days:+e.target.value})}catch(x){toast(x.message)}drawBin(p)};
+  box.querySelectorAll("[data-br]").forEach(b=>b.onclick=async()=>{fbusy(b);try{const r=await api("/trash/restore","POST",{kind:b.dataset.bk,key:b.dataset.br});S.instances=(await api("/instances")).instances;S.sv.loaded=false;toast("Restored",3000)}catch(e){toast(e.message,6000)}drawBin(p);drawDisk(p,true)});
+  box.querySelectorAll("[data-bx]").forEach(b=>b.onclick=async()=>{if(!await confirmBox({title:"Delete for good?",body:"This can't be undone.",ok:"Delete",danger:true}))return;try{await api("/trash/delete","POST",{kind:b.dataset.bk,key:b.dataset.bx})}catch(e){toast(e.message,6000)}drawBin(p);drawDisk(p,true)});
+  if($("#bne"))$("#bne").onclick=async()=>{if(!await confirmBox({title:"Empty the recycle bin?",body:"Everything in it is deleted for good.",ok:"Empty",danger:true}))return;try{await api("/trash/empty","POST",{})}catch(e){toast(e.message,6000)}drawBin(p);drawDisk(p,true)};
+}
+
+(async()=>{try{S.tasks=(await api("/tasks")).tasks.map(t=>t.status==="running"?{...t,status:"error",sub:"Interrupted"}:t)}catch(e){}try{S.settings=await api("/settings");applyLook();const sv=UF().lib;if(sv){if(["name","new","played","most"].includes(sv.sort))S.lib.sort=sv.sort;if(["custom","loader","mc","none"].includes(sv.group))S.lib.group=sv.group}}catch(e){}reportTz();setInterval(reportTz,15*60*1000);load("home");setTimeout(welcome,600);pollRun();checkUpdate(true);setInterval(()=>checkUpdate(true),6*60*60*1000)})();
 </script></body></html>

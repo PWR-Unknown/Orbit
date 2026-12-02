@@ -264,12 +264,11 @@ pub fn playtime_add(root: &Path, session: &str, start: f64, account: &str, secs:
     pt_save(&db);
 }
 
-/// Called right before an instance folder is deleted: archives its playtime so it stays in the history.
-pub fn playtime_archive(id: &str) {
+/// Archives an instance's playtime so it stays in the history when its folder (e.g. in the recycle bin) is finally removed.
+pub fn playtime_archive_from(id: &str, root: &Path) {
     let _g = PT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let root = inst_dir().join(id);
     if !root.join(STATE_NAME).is_file() { return; }
-    let inst = Instance::open(&root);
+    let inst = Instance::open(root);
     let mut db = pt_load();
     let mut e = pt_entry(&mut db, &inst).clone();
     if e["total"].as_i64().unwrap_or(0) == 0 { db["entries"].as_object_mut().map(|m| m.remove(id)); pt_save(&db); return; }   // never played: nothing to keep
@@ -310,12 +309,17 @@ pub fn playtime_report() -> Value {
     json!({"total": total, "instances": rows})
 }
 
+/// Tests that point HOME / APPDATA at a scratch folder take this lock, so they can't trample each other.
+#[cfg(test)]
+pub static ENV_LOCK: Mutex<()> = Mutex::new(());
+
 #[cfg(test)]
 mod playtime_tests {
     use super::*;
 
     #[test]
     fn playtime_sessions_total_and_archive() {
+        let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = std::env::temp_dir().join(format!("orbit-pt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::env::set_var("HOME", &tmp); std::env::set_var("USERPROFILE", &tmp); std::env::set_var("APPDATA", &tmp);
@@ -328,7 +332,6 @@ mod playtime_tests {
         let r = playtime_report();
         assert_eq!(r["total"], 190);                     // 100 seeded from the old counter + 30 + 60
         assert_eq!(r["instances"][0]["sessions"].as_array().unwrap().len(), 2);
-        playtime_archive("demo");
         std::fs::remove_dir_all(&root).unwrap();
         let r = playtime_report();
         assert_eq!(r["total"], 190);

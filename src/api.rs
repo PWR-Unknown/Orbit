@@ -2,7 +2,7 @@
 //! ui/index.html works as it is. Errors are plain strings -> HTTP 400 (NOT_PORTED: prefix -> 501).
 use crate::mods::{self, Log};
 use crate::util::{SharedTrack, Track};
-use crate::{auth, dialogs, gamedata, icons, importers, launcher, meta, optimization, servers, store, syncing};
+use crate::{auth, dialogs, extras, gamedata, icons, importers, launcher, meta, optimization, safety, servers, store, syncing};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -25,7 +25,14 @@ pub enum Out {
     Bytes(Vec<u8>, &'static str),
 }
 
-const THEMES: [&str; 12] = ["dark", "light", "oled", "blackout", "system", "christmas-light", "christmas-dark", "halloween-light", "halloween-dark", "glitch", "synthwave", "aurora"];
+// Every theme the UI can store. A name ending in "light" is a light theme. "custom" = the colours saved in `ui_flags.custom`.
+const THEMES: &[&str] = &[
+    "dark", "light", "oled", "blackout", "system",
+    "christmas-light", "christmas-dark", "halloween-light", "halloween-dark", "glitch", "synthwave", "aurora", "space", "ocean",
+    "tokyo-night", "nord", "dracula", "gruvbox", "solarized-dark", "rose-pine", "forest", "mocha", "crimson", "sunset",
+    "solarized-light", "sakura-light", "mint-light", "sepia-light", "lavender-light",
+    "custom",
+];
 const SHOT_TYPES: [(&str, &str); 4] = [("png", "image/png"), ("jpg", "image/jpeg"), ("jpeg", "image/jpeg"), ("webp", "image/webp")];
 const SHOT_SKIP: [&str; 14] = ["saves", "mods", "libraries", "versions", "assets", "logs", "config", "resourcepacks", "shaderpacks", "datapacks", "natives", "runtime", "crash-reports", "bin"];
 
@@ -153,7 +160,14 @@ fn settings(r: &Req) -> Res {
         if let Some(d) = b.get("instances_dir").and_then(|v| v.as_str()) { moved = set_instances_dir(d, b["move"] == true)?; }
         let mut st = store::settings();
         if let Some(k) = b.get("cf_key").and_then(|v| v.as_str()) { st.insert("cf_key".into(), json!(k.trim())); VCACHE.lock().unwrap().clear(); }
-        if let Some(t) = b["theme"].as_str().filter(|t| THEMES.contains(t)) { st.insert("theme".into(), json!(t)); }
+        if let Some(t) = b["theme"].as_str().filter(|t| THEMES.contains(t)) {
+            // Picking a different theme brings back that theme's own defaults: drop the per-theme tweaks (accent colour,
+            // snow, mouse radius, bulldozer, snowman). Picking the theme already in use keeps them.
+            if st.get("theme").and_then(|v| v.as_str()).unwrap_or("oled") != t {
+                for k in ["accent", "snow_height", "snow_fall", "snow_speed", "mouse_radius", "plow_every", "snow_rclick"] { st.remove(k); }
+            }
+            st.insert("theme".into(), json!(t));
+        }
         if let Some(c) = b["accent"].as_str() {
             // "" = the active theme's own accent; otherwise a #rrggbb colour
             if c.is_empty() || (c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|h| h.is_ascii_hexdigit())) { st.insert("accent".into(), json!(c)); }
@@ -232,6 +246,8 @@ fn settings(r: &Req) -> Res {
             if let Some(on) = b[k].as_bool() { st.insert(k.into(), json!(on)); }
         }
         if let Some(a) = b["auto_deps"].as_bool() { st.insert("auto_deps".into(), json!(a)); }
+        if let Some(a) = b["auto_update"].as_bool() { st.insert("auto_update".into(), json!(a)); }            // install Orbit updates when Orbit is closed
+        if let Some(n) = b["trash_days"].as_i64() { st.insert("trash_days".into(), json!(n.clamp(0, 365))); }  // recycle bin: days to keep, 0 = delete for good
         for k in ["discord_presence", "discord_hide_names"] {
             if let Some(on) = b[k].as_bool() { st.insert(k.into(), json!(on)); }
         }
@@ -267,7 +283,7 @@ fn settings(r: &Req) -> Res {
         "fullscreen": on("fullscreen"), "width": store::window_width(&st), "height": store::window_height(&st),
         "hook_pre": g("hook_pre"), "hook_wrapper": g("hook_wrapper"), "hook_post": g("hook_post"),
         "sync_options": on("sync_options"), "sync_servers": on("sync_servers"), "sync_packs": on("sync_packs"),
-        "auto_deps": servers::auto_deps(),
+        "auto_deps": servers::auto_deps(), "auto_update": on("auto_update"), "trash_days": safety::trash_days(),
         "discord_presence": on("discord_presence"), "discord_hide_names": on("discord_hide_names"), "discord_ready": crate::discord::configured(), "discord_status": crate::discord::status(),
         "tl_dir": store::tl_root().to_string_lossy(), "tl_default": store::default_mc_dir().to_string_lossy(),
         "tl_is_default": g("tlauncher_dir").is_empty(), "is_default": g("instances_dir").is_empty(),
@@ -374,7 +390,7 @@ fn list_instances() -> Vec<Value> {
     out
 }
 
-fn new_iid(name: &str) -> String {
+pub fn new_iid(name: &str) -> String {
     let slug = re(r"[^a-z0-9]+").replace_all(&name.to_lowercase(), "-").trim_matches('-').to_string();
     format!("{}-{:04x}", if slug.is_empty() { "instance".into() } else { slug }, rand::random::<u16>())
 }
@@ -500,7 +516,7 @@ fn export_pack(inst: &store::Instance, b: &Value) -> Res {
     mods::build_mrpack(inst, &d, name, version, s(b, "description"), &include)
 }
 
-fn toggle_content(inst: &mut store::Instance, key: &str) -> Result<(), String> {
+pub fn toggle_content(inst: &mut store::Instance, key: &str) -> Result<(), String> {
     let m = inst.mods().get(key).cloned().ok_or("That item isn't in this instance.")?;
     let p = mods::content_path(inst, &m);
     let off = mods::disabled_path(&p);
@@ -903,6 +919,9 @@ fn instance_action(r: &Req, iid: &str, act: &str) -> Result<Out, String> {
             with_log(iid, log)
         }
         (_, "update") => {
+            if b["snapshot"] == true {      // one click to undo: save the mods folder (and the worlds, if asked) first
+                safety::snapshot(&safety::Target::instance(iid)?, "pre-update", b["worlds"] == true).map_err(|e| format!("Couldn't save a snapshot first, so nothing was updated. {e}"))?;
+            }
             let keys: Option<std::collections::HashSet<String>> = b["keys"].as_array().filter(|k| !k.is_empty()).map(|_| keys_of(&b["keys"]).into_iter().collect());
             let (log, _) = run_job(&r.task, |log| mods::cmd_update(&mut inst, keys.as_ref(), log));
             with_log(iid, log)
@@ -1042,7 +1061,6 @@ fn instance_action(r: &Req, iid: &str, act: &str) -> Result<Out, String> {
             if !p.starts_with(&inst.root) { return Err("No icon.".into()); }
             match icons::icon_for(&p) { Some((b, ct)) => Ok(Out::Bytes(b, ct)), None => Err("No icon.".into()) }
         }
-        (_, "tlauncher") => { let (iid2, root) = (iid.to_string(), store::tl_root()); json_out(importers::export_to_tlauncher(&inst, &iid2, &root)) }
         ("POST", "duplicate") => json_out(duplicate_instance(&inst, iid)),
         (_, "open") => { let _ = std::fs::create_dir_all(inst.root.join("mods")); open_folder(&inst.root); Ok(Out::Json(json!({"ok": true}))) }
         _ => Err("unknown action".into()),
@@ -1103,7 +1121,7 @@ fn update_install() -> Res {
     #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x08000000 | 0x00000200); }   // no console, own process group
     #[cfg(unix)] { use std::os::unix::process::CommandExt; c.process_group(0); }
     c.spawn().map_err(|e| format!("Couldn't start the updater: {e}"))?;
-    std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_millis(1200)); std::process::exit(0); });
+    crate::begin_quit();   // same clean shutdown as the X button: games and servers are closed first, then Orbit exits
     Ok(json!({"ok": true}))
 }
 
@@ -1117,6 +1135,16 @@ pub fn route(r: &Req) -> Result<Out, String> {
         "/api/update/info" => return j(update_info()),
         "/api/update/check" if m == "POST" => return j(update_check()),
         "/api/update/install" if m == "POST" => return j(update_install()),
+        "/api/update/stage" if m == "POST" => return j(update_stage()),
+        "/api/trash" => return j(Ok(safety::list_trash())),
+        "/api/trash/restore" if m == "POST" => return j(safety::restore_trash(s(b, "kind"), s(b, "key"))),
+        "/api/trash/delete" if m == "POST" => return j(safety::delete_trash(s(b, "kind"), s(b, "key"))),
+        "/api/trash/empty" if m == "POST" => return j(Ok(safety::empty_trash())),
+        "/api/disk" => return j(extras::usage(qs("refresh") == "1")),
+        "/api/disk/clean" if m == "POST" => return j(extras::clean(s(b, "what"), s(b, "kind"), s(b, "id"))),
+        "/api/share/inspect" if m == "POST" => return j(extras::share_inspect(s(b, "code"))),
+        "/api/share/import" if m == "POST" => return j(share_import(&r.task, s(b, "code"), s(b, "name"))),
+        "/api/compare" => return j(compare_instances(qs("a"), qs("b"))),
         "/api/settings" => return j(settings(r)),
         "/api/auth/begin" if m == "POST" => return j(if auth::MS_LOGIN_DISABLED { Err("Microsoft sign-in is temporarily disabled.".into()) } else { auth::begin() }),
         "/api/auth/status" => return j(Ok(auth::status())),
@@ -1232,15 +1260,95 @@ pub fn route(r: &Req) -> Result<Out, String> {
         let act = p.get(3).map(|s| s.as_str()).unwrap_or("");
         if act.is_empty() && m == "GET" { return j(instance_detail(iid)); }
         if act.is_empty() && m == "DELETE" {
-            store::load_inst(iid)?;
-            if launcher::instance_busy(iid) { return Err("Close the game before deleting this instance.".into()); }
-            store::playtime_archive(iid);                                       // keep its playtime in Settings > Playtime
-            std::fs::remove_dir_all(inst_path(iid)?).map_err(|e| e.to_string())?;
-            return j(Ok(json!({"ok": true})));
+            // into the recycle bin (or gone for good when the bin is off); playtime history is kept either way
+            return j(safety::delete_target(&safety::Target::instance(iid)?));
+        }
+        match act {
+            "backups" | "snapshots" => return safety::route(&safety::Target::instance(iid)?, act, p.get(4..).unwrap_or(&[]), r),
+            "notes" => {
+                let t = safety::Target::instance(iid)?;
+                return j(if m == "POST" { extras::notes_set(&t.root, s(b, "text")) } else { Ok(extras::notes_get(&t.root)) });
+            }
+            "profiles" => return j(instance_profiles(iid, p.get(4).map(|x| x.as_str()).unwrap_or(""), r)),
+            "share" if m == "POST" => {
+                let inst = store::load_inst(iid)?;
+                let (sh, skipped) = extras::share_of(&inst);
+                let code = extras::encode(&sh);
+                return j(Ok(json!({"code": code, "mods": sh.mods.len(), "skipped": skipped, "name": sh.name})));
+            }
+            "shortcut" if m == "POST" => return j(extras::create_shortcut(&store::load_inst(iid)?, s(b, "place"))),
+            _ => {}
         }
         return instance_action(r, iid, act);
     }
     Err("not found".into())
+}
+
+/// Settings > Storage / the Profiles menu: save, apply and delete named sets of enabled mods.
+fn instance_profiles(iid: &str, sub: &str, r: &Req) -> Res {
+    let (m, b) = (r.method, &r.body);
+    let mut inst = store::load_inst(iid)?;
+    match (m, sub) {
+        ("GET", "") => Ok(extras::profiles_get(&inst)),
+        ("POST", "save") => { extras::profile_save(&inst, s(b, "name"))?; Ok(extras::profiles_get(&inst)) }
+        ("POST", "delete") => { extras::profile_delete(&inst, s(b, "name"))?; Ok(extras::profiles_get(&inst)) }
+        ("POST", "apply") => {
+            if launcher::instance_busy(iid) { return Err("Close the game before switching profiles.".into()); }
+            let n = extras::profile_apply(&mut inst, s(b, "name"))?;
+            let mut v = extras::profiles_get(&store::load_inst(iid)?);
+            v["changed"] = json!(n);
+            v["detail"] = instance_detail(iid)?;
+            Ok(v)
+        }
+        _ => Err("not found".into()),
+    }
+}
+
+fn compare_instances(a: &str, b: &str) -> Res {
+    if a == b { return Err("Pick two different instances.".into()); }
+    Ok(extras::compare(&store::load_inst(a)?, &store::load_inst(b)?))
+}
+
+/// Creates a new instance from a share code and installs the mods it lists.
+fn share_import(task: &Option<String>, code: &str, name: &str) -> Res {
+    let mut sh = extras::decode(code)?;
+    if !name.trim().is_empty() { sh.name = name.trim().chars().take(48).collect(); }
+    let mut inst = create_instance_raw(&sh.name, &sh.mc, &sh.loader, &sh.lv)?;
+    let (log, err) = run_job(task, |log| extras::share_apply(&mut inst, &sh, log));
+    if let Some(e) = err { let _ = std::fs::remove_dir_all(&inst.root); return Err(e); }
+    let mut d = store::summary(&inst);
+    d["log"] = json!(log);
+    Ok(d)
+}
+
+/// Starts an instance by id (used by `orbit --launch <id>`, i.e. the shortcuts).
+pub fn launch_instance(id: &str) -> Res {
+    let inst = store::load_inst(id)?;
+    let name = inst.state["name"].as_str().unwrap_or(id).to_string();
+    launcher::start(&inst.root, id, &name, store::settings(), store::meta_dir(), None, None, false)
+}
+
+static STAGED_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// "Install updates automatically": the page found an update and asks to apply it when Orbit is closed.
+fn update_stage() -> Res {
+    updater_path().ok_or(NO_UPDATER)?;
+    if store::settings().get("auto_update").and_then(|v| v.as_bool()) != Some(true) { return Err("Automatic updates are off.".into()); }
+    STAGED_UPDATE.store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(json!({"ok": true}))
+}
+
+/// Called as Orbit exits: if an update was staged, start `orbit-updater` so it downloads, waits for this process to be gone,
+/// swaps the files and leaves Orbit closed (`--no-launch`). Nothing happens unless the setting is still on.
+pub fn run_staged_update() {
+    if !STAGED_UPDATE.swap(false, std::sync::atomic::Ordering::SeqCst) { return; }
+    if store::settings().get("auto_update").and_then(|v| v.as_bool()) != Some(true) { return; }
+    let Some(up) = updater_path() else { return };
+    let mut c = std::process::Command::new(&up);
+    c.args(["--yes", "--no-launch", "--wait-pid"]).arg(std::process::id().to_string()).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x08000000 | 0x00000200); }
+    #[cfg(unix)] { use std::os::unix::process::CommandExt; c.process_group(0); }
+    let _ = c.spawn();
 }
 
 fn tasks(r: &Req) -> Res {

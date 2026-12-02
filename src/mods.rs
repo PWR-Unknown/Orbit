@@ -87,7 +87,7 @@ pub fn best_version(project: &str, mc: &str, loader: Option<&str>) -> Res<Option
     Ok(None)
 }
 
-fn primary_file(v: &Value) -> Option<&Value> {
+pub fn primary_file(v: &Value) -> Option<&Value> {
     let files = v["files"].as_array()?;
     files.iter().find(|f| f["primary"] == true).or_else(|| files.first())
 }

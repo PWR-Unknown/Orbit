@@ -6,7 +6,7 @@
 use crate::api::{run_job, Out, Req};
 use crate::mods::{self, Log};
 use crate::util::{self, download_file, Res};
-use crate::{icons, launcher, meta, store};
+use crate::{extras, icons, launcher, meta, safety, store};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -470,6 +470,8 @@ fn pump(run: Arc<Run>, root: PathBuf, seen_mc: bool, rd: impl Read, watch_ready:
 fn launch(run: Arc<Run>, root: PathBuf, cfg: Value) {
     let result = (|| -> Res<()> {
         run.add("[Orbit] Getting ready to start...");
+        let sname = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        if let Some(m) = safety::auto_server(&sname, "start") { run.add(format!("[Orbit] {m}")); }
         if auto_deps() && content_dir(&root).is_ok() {
             run.add("[Orbit] Checking dependencies of mods / plugins...");
             let mut out = None;
@@ -910,9 +912,9 @@ pub fn server_icon_reset(name: &str) -> Res {
 pub fn delete_server(name: &str) -> Res {
     let root = server_root(name)?;
     if status(name, &root)["running"] == true { return err("Stop the server before deleting it."); }
-    std::fs::remove_dir_all(&root).map_err(|e| e.to_string())?;
+    let r = safety::delete_target(&safety::Target::server(name)?)?;      // recycle bin, or gone for good when the bin is off
     if let Some(m) = RUNS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() { m.remove(name); }
-    Ok(json!({"ok": true}))
+    Ok(r)
 }
 
 pub fn update_config(name: &str, b: &Value) -> Res {
@@ -1047,8 +1049,11 @@ fn start_when_free(name: &str) -> Res {
 /// Starts the thread that restarts servers once a day. Call once at startup. A server is restarted only if it is
 /// running under Orbit at the moment the countdown begins; a stopped server is never started by the schedule.
 pub fn start_scheduler() {
-    std::thread::spawn(|| loop {
+    std::thread::spawn(|| { let mut tick = 0u64; loop {
         std::thread::sleep(Duration::from_secs(10));
+        tick += 1;
+        if tick % 6 == 0 { safety::scheduled_servers(); }                 // backup schedules, once a minute
+        if tick % 360 == 1 { safety::purge_expired(); }                   // recycle bin, hourly (and once at start-up)
         let Some(off) = tz_offset_secs() else { continue };
         let local = store::now() as i64 + off;
         let sod = local.rem_euclid(86400);
@@ -1077,7 +1082,7 @@ pub fn start_scheduler() {
                 && (r.ready.load(Relaxed) || store::now() - r.started > 180.0)) else { continue };
             std::thread::spawn(move || scheduled_restart(&name, run, countdown));
         }
-    });
+    } });
 }
 
 /// Counts down in the server chat with `say` ("Server <what> in 5 minutes", "... in 30 seconds", ...) and then waits out the
@@ -1268,35 +1273,6 @@ fn page_of(q: &HashMap<String, String>) -> usize { q.get("page").and_then(|p| p.
 fn server_mc(root: &Path, egg: &str, cfg: &Value) -> Option<String> {
     if egg_info(egg).proxy { return None; }
     Some(match s(cfg, "mc") { "" => guess_mc(root, cfg), m => m.to_string() }).filter(|m| !m.is_empty())
-}
-
-/// Modrinth search limited to what runs on this server (loader, Minecraft version, server side).
-pub fn search_content(name: &str, q: &HashMap<String, String>) -> Res {
-    let root = server_root(name)?;
-    let egg = detect_egg(&root);
-    let info = egg_info(&egg);
-    let cfg = read_cfg(&root);
-    let cont = content_kind(&root, &egg);
-    let ptype = q.get("type").cloned().unwrap_or_else(|| if cont == Some("plugins") { "plugin".into() } else { "mod".into() });
-    let loaders: Vec<&str> = match ptype.as_str() {
-        "modpack" => { if cont != Some("mods") { return err("Modpacks need a Fabric, Quilt, Forge or NeoForge server."); } vec![info.key] }
-        "mod" | "plugin" => { if cont.is_none() { return err("This server type doesn't take mods or plugins."); } info.loaders.to_vec() }
-        _ => return err("bad type"),
-    };
-    let mc = server_mc(&root, &egg, &cfg);
-    let mut facets = content_facets(&ptype, &loaders, mc.as_deref());
-    if ptype != "plugin" { facets.push(vec!["server_side:required".into(), "server_side:optional".into()]); }
-    let page = page_of(q);
-    let res = crate::mods::api_get("/search", &search_params(q, &facets, 20, page, sort_index(q, "relevance")))?;
-    let items = read_content(&root)["items"].clone();
-    let have: HashSet<String> = items.as_object().into_iter().flatten().map(|(_, m)| s(m, "slug").to_string()).collect();
-    let hits: Vec<Value> = res["hits"].as_array().into_iter().flatten().map(|h| json!({
-        "key": h["project_id"], "ident": h["slug"], "slug": h["slug"], "title": h["title"], "author": h["author"].as_str().unwrap_or(""),
-        "description": h["description"], "downloads": h["downloads"], "icon_url": h["icon_url"],
-        "categories": h["display_categories"].as_array().map(|a| a.iter().take(4).cloned().collect::<Vec<_>>()).unwrap_or_default(),
-        "installed": items.get(s(h, "project_id")).is_some() || have.contains(s(h, "slug")), "updated": h["date_modified"],
-        "url": format!("https://modrinth.com/{ptype}/{}", s(h, "slug"))})).collect();
-    Ok(json!({"hits": hits, "total": res["total_hits"].as_i64().unwrap_or(0), "mc": mc, "loaders": loaders, "page": page, "limit": 20}))
 }
 
 fn best(project: &str, mc: Option<&str>, loaders: &[&str]) -> Res<Option<Value>> {
@@ -1615,38 +1591,6 @@ fn apply_pack(root: &Path, info: &mods::PackInfo, log: &mut Log) -> Res<()> {
     write_content(root, &data)
 }
 
-/// Put a Modrinth modpack onto a server that already runs the same loader and Minecraft version.
-pub fn install_modpack(task: &Option<String>, name: &str, ident: &str) -> Res {
-    let root = server_root(name)?;
-    let egg = detect_egg(&root);
-    if content_kind(&root, &egg) != Some("mods") || egg == "custom" { return err("Modpacks need a Fabric, Quilt, Forge or NeoForge server."); }
-    let cfg = read_cfg(&root);
-    if status(name, &root)["running"] == true { return err("Stop the server before installing a modpack."); }
-    let log = job(task, |log| {
-        let tmp = std::env::temp_dir().join(format!("orbit-pack-{:08x}", rand::random::<u32>()));
-        std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
-        let r = (|| -> Res<()> {
-            let mc = server_mc(&root, &egg, &cfg);
-            let info = mods::fetch_modpack(ident, &tmp, mc.as_deref())?;
-            if info.loader != egg {
-                let l = info.loader.clone();
-                return err(format!("{} is a {}{} pack, but this is a {} server. Create a new server from the pack instead.", info.title,
-                    l[..1].to_uppercase(), &l[1..], egg_info(&egg).name));
-            }
-            if let Some(m) = mc.filter(|m| *m != info.mc) {
-                return err(format!("{} is for Minecraft {}, this server runs {m}. Create a new server from the pack instead.", info.title, info.mc));
-            }
-            apply_pack(&root, &info, log)?;
-            let mut c = read_cfg(&root);
-            c["modpack"] = json!({"title": info.title, "version": info.version, "project_id": info.project_id});
-            write_cfg(&root, &c)
-        })();
-        let _ = std::fs::remove_dir_all(&tmp);
-        r
-    })?;
-    let _ = link_content(name);                       // best effort: real names + icons for the pack's files
-    Ok(merge(json!({"log": log}), list_content(name)?))
-}
 
 /// Modrinth modpacks for the new-server dialog (only loaders that can run as a server).
 pub fn search_packs(q: &HashMap<String, String>) -> Res {
@@ -1783,6 +1727,8 @@ pub fn route(r: &Req, p: &[String]) -> Result<Out, String> {
         ("stats", _) => return j(Ok(live_status(name, &root))),
         ("diagnose", _) => return j(diagnose_root(&root, name)),
         ("config", "POST") => return j(update_config(name, b)),
+        ("backups" | "snapshots", _) => return safety::route(&safety::Target::server(name)?, act, p.get(4..).unwrap_or(&[]), r),
+        ("notes", _) => return j(if m == "POST" { extras::notes_set(&root, s(b, "text")) } else { Ok(extras::notes_get(&root)) }),
         ("properties", _) => {
             if m == "POST" { write_properties(&root, b["props"].as_object().unwrap_or(&Map::new()))?; }
             return j(Ok(json!({"props": read_properties(&root)})));
@@ -1790,7 +1736,6 @@ pub fn route(r: &Req, p: &[String]) -> Result<Out, String> {
         ("content", _) => {
             if n == 4 { return j(list_content(name)); }
             match (p[4].as_str(), m) {
-                ("search", _) => return j(search_content(name, q)),
                 ("install", "POST") => return j(install_content(&r.task, name, &match &b["project"] { Value::String(x) => x.clone(), o => o.to_string() })),
                 ("remove", "POST") => return j(remove_content(name, &b["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(String::from)).collect::<Vec<_>>())),
                 ("toggle", "POST") => return j(toggle_content(name, s(b, "file"))),
@@ -1799,8 +1744,12 @@ pub fn route(r: &Req, p: &[String]) -> Result<Out, String> {
                 ("deps", "POST") => return j(install_deps(&r.task, name)),
                 ("deps", _) => return j(deps_report(name)),
                 ("updates", _) => return j(content_updates(name)),
-                ("update", "POST") => return j(update_content(&r.task, name, &b["keys"].as_array().into_iter().flatten().filter_map(|k| k.as_str().map(String::from)).collect::<Vec<_>>())),
-                ("modpack", "POST") => return j(install_modpack(&r.task, name, &match &b["ident"] { Value::String(x) => x.clone(), o => o.to_string() })),
+                ("update", "POST") => {
+                    if b["snapshot"] == true {
+                        safety::snapshot(&safety::Target::server(name)?, "pre-update", b["worlds"] == true).map_err(|e| format!("Couldn't save a snapshot first, so nothing was updated. {e}"))?;
+                    }
+                    return j(update_content(&r.task, name, &b["keys"].as_array().into_iter().flatten().filter_map(|k| k.as_str().map(String::from)).collect::<Vec<_>>()));
+                }
                 _ => {}
             }
         }

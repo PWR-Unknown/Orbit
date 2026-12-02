@@ -104,6 +104,44 @@ Settings > Appearance has the colour theme, a **High contrast** switch (stronger
 theme) and an **Accent colour** picker (presets or any colour). Text in the accent colour is lightened/darkened until it is readable on the
 current theme (7:1 in high contrast). Stored as the `accent` and `high_contrast` settings.
 
+**Themes** (30 choices, grouped in the picker): *Standard* (Dark, Light, OLED, Black on black, Sync with system), *Dark themes* (Tokyo Night, Nord,
+Dracula, Gruvbox, Solarized Dark, Rosé Pine, Forest, Mocha, Crimson, Sunset), *Light themes* (Solarized Light, Sakura, Mint, Sepia, Lavender) and
+*Animated* (Christmas, Halloween, Glitch, Synthwave, Aurora, **Space**: twinkling stars, a drifting nebula and the odd shooting star; **Ocean**: swaying
+light rays and rising bubbles). The new animated themes are CSS only and obey the animation switch and the battery saver like the others.
+- Adding a theme: put a `html[data-theme=<name>]{...}` variable block in `ui/index.src.html`, add a row to the `th` list in `pAppearance`, add the
+  name to `THEMES` in `src/api.rs`, then run `node tools/minify-ui.mjs`. **A name ending in `light` is treated as a light theme** (accent
+  contrast, previews and the high-contrast rules all key off that). Light themes that have a tinted page keep it in high contrast with a
+  `html[data-theme=<name>][data-contrast=high]{--bg:...}` line.
+- **Custom theme** (pick *Custom* at the bottom of the picker): choose a background, a card colour and an accent; Orbit derives borders, buttons and
+  text, picks black or white text (whichever reads better on your colours; that also decides light or dark) and pushes text until it clears
+  7:1 / 4.5:1. If your colours can't give readable text everywhere, a note says so. The theme setting is `custom` and the three colours are saved in
+  `ui_flags.custom` (`{bg, card, accent}`), so no new backend setting is involved.
+
+## Quality-of-life features (UI only)
+All of these live in `ui/index.src.html` (run `node tools/minify-ui.mjs` afterwards); no backend change, so no new settings or API routes.
+- **Command palette** (`Ctrl+K`): type to jump to an instance or server, **play / stop** an instance, open a page, or open any Settings section. Words are matched in any order, instances you played most recently come first.
+- **Keyboard shortcuts** (`?` lists them): `Ctrl+N` new instance, `Ctrl+,` settings, `/` focus the page's search box, `Alt+Left/Right` back / forward, `Alt+1..4` Home / Discover / Screenshots / Servers. Shortcuts that type a character are ignored while you are typing in a field or while a window is open.
+- **Content tab:** status filters (*Updates*, *Disabled*, *Dependencies*, with counts), extra sorts (*Source*, *Disabled first*) and **Export list**: copies or saves what the tab currently shows as plain text, Markdown (with links) or CSV, handy for support requests and sharing a mod list.
+- **Log viewer:** search with highlighting, filter to *Warnings and errors* / *Errors only*, wrap toggle, line count and **Copy**. Errors are red, warnings amber.
+- **Library:** new sort *Most played*; your sort and grouping choice is remembered between launches (`ui_flags.lib`).
+- **Screenshots:** *Copy image* in the viewer puts the picture on the clipboard.
+- **Window title** shows what is running (`Orbit - Playing <name>`), so it is visible in the taskbar.
+- **Palette extras:** open an instance's folder, copy its path, check for updates, switch light/dark.
+- **Esc** in a search box clears it; press it again to leave the box.
+
+## Start-up speed
+- The web font (Inter) is loaded without blocking: the page paints at once with the system font and switches when the font arrives (it used to be a CSS `@import`, which held back the first paint until the network answered, or timed out offline).
+- The web view starts with a black background (`with_background_color` in `run_window`) instead of the default white, so there is no white flash before the page paints. Light-theme users see black for a moment instead.
+- The embedded page is unpacked on a background thread as soon as the window starts.
+
+## Idle CPU / RAM
+- The page no longer pings the backend every 5 s (the server only answered "ok"; nothing used it).
+- The focus/visibility watcher is event driven; its fallback timer runs every 2 s instead of 0.4 s.
+- Game, server and download pollers do nothing while the window is hidden or minimised, and catch up when it is shown again.
+- Animated themes draw at about 30 frames a second instead of the display rate (motion is time based, so speed is unchanged). To change it, edit the `ts-last<30` check in `loop()` in the FX engine.
+- The Discord thread looks at the settings file every 10 s instead of 5 s while Rich Presence is off.
+- The biggest remaining cost is the system web view itself (WebView2 / WebKitGTK), which Orbit doesn't control.
+
 ## Notes
 - Some names on disk still say "quarry" (`quarry-profiles`, `quarry-export.json`, `quarry-launch.log`, ...). They are left
   as they are on purpose: renaming them would orphan existing players' data.
@@ -128,3 +166,16 @@ Tick **Add Optimization** when creating a Fabric, NeoForge, Quilt or Forge insta
   `optimization` object carries `error`, `skipped` and `warnings`, and the UI shows them.
 
 API: `GET /api/optimization` -> `{loaders, ceilings, errors}` (`errors` says why a loader has no ceiling); `POST /api/instances` accepts `"optimize": true`.
+
+
+## Safety and convenience features (added in this build)
+
+- **World backups** (instances and servers): Back up now, automatic backup before launch/start (only when worlds changed), schedules for servers, keep the last N, one-click restore (a "Before restore" copy is saved first).
+- **Snapshots** of mods, packs and shaders (optionally worlds) are taken before updates; "Undo the update" restores them.
+- **Recycle bin**: deleted instances and servers wait for 7 days by default (Settings > Disk & recycle bin).
+- **Notes** per instance and server, stored in their own file.
+- **Desktop shortcut** per instance (`orbit --launch <id>`; Windows and Linux).
+- **Disk usage** per instance and a clean-up view.
+- **Share codes** (`ORB1-...`): Share as code / Import > Share code.
+- **Mod profiles** and **Compare instances**.
+- **Auto-update on close** (Settings > About), using the existing updater.

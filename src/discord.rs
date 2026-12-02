@@ -193,11 +193,13 @@ fn run() {
     let mut shown: Option<Want> = None;
     let mut seen: HashMap<String, i64> = HashMap::new();
     let mut nonce = 0u64;
+    let mut nap = 5u64;
     loop {
-        std::thread::sleep(Duration::from_secs(5));
+        std::thread::sleep(Duration::from_secs(nap));
         let st = store::settings();
         let id = app_id();
         let on = flag(&st, "discord_presence");
+        nap = if on { 5 } else { 10 };   // presence off (the default): look at the settings file less often
         let want = match (&id, on) {
             (Some(_), true) => compute(flag(&st, "discord_hide_names"), &mut seen),
             _ => None,

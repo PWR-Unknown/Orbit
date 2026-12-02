@@ -450,54 +450,6 @@ pub const CONTENT_EXT: [&str; 3] = [".jar", ".zip", ".disabled"];
 const SKIP_DIRS: [&str; 9] = ["versions", "libraries", "assets", "runtime", "logs", "crash-reports", "saves", "natives", "bin"];
 pub fn has_ext(name: &str) -> bool { let l = name.to_lowercase(); CONTENT_EXT.iter().any(|e| l.ends_with(e)) }
 
-// ---------- TLauncher export (Orbit -> TLauncher) ----------
-
-fn pick_name(root: &Path, display: &str, iid: &str) -> Res<String> {
-    let base = Regex::new(r"[^A-Za-z0-9._ -]+").unwrap().replace_all(display, "").trim_matches([' ', '.']).to_string();
-    let base = if base.is_empty() { iid.to_string() } else { base };
-    let suffix = &iid[iid.len().saturating_sub(4)..];
-    for cand in [base.clone(), format!("{base}-orbit"), format!("{base}-{suffix}")] {
-        let d = root.join("versions").join(&cand);
-        if !d.exists() { return Ok(cand); }
-        if let Some(i) = std::fs::read_to_string(d.join(meta::MARKER)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
-            if i["instance"] == iid { return Ok(cand); }
-        }
-    }
-    Err(format!("Can't find a free version name for '{base}' in TLauncher's folder."))
-}
-
-fn sidecar(name: &str, mc: &str, loader: &str, lv: &str) -> Value {
-    let mut vtype = json!({"name": loader});
-    if loader == "forge" { vtype["id"] = json!(1); }
-    let stamp = -((crate::store::now() * 1000.0) as i64);
-    json!({"activateSkinCapeForUserVersion": false, "skipHashsumValidation": false, "additionalFiles": [], "tlauncherVersion": 0,
-        "modpack": {"modpackMemory": false, "memory": 0, "id": stamp, "name": name, "favorite": false,
-            "version": {"mods": [], "resourcePacks": [], "maps": [], "shaderpacks": [], "gameVersionDTO": {"name": mc},
-                "minecraftVersionName": {"name": lv}, "id": stamp - 1, "name": "1.0", "available": false, "remove": false, "minecraftVersionTypes": [vtype]},
-            "userInstall": false, "populateStatus": false, "available": false, "parser": false, "notExists": false, "totalComments": 0},
-        "source": "local_version_repo", "jar": mc, "skinVersion": false})
-}
-
-pub fn export_to_tlauncher(inst: &Instance, iid: &str, root: &Path) -> Res {
-    let cfg = inst.cfg()?;
-    let (mc, loader) = (cfg["mc"].as_str().unwrap_or("").to_string(), cfg["loader"].as_str().unwrap_or("").to_string());
-    if loader == "vanilla" {
-        return Err("Vanilla instances don't need exporting: pick the release in TLauncher and point its game folder at this instance.".into());
-    }
-    if !root.is_dir() { return Err(format!("{} doesn't exist. Set your TLauncher folder in Settings > TLauncher.", root.display())); }
-    let name = pick_name(root, inst.state["name"].as_str().unwrap_or(iid), iid)?;
-    let vanilla = meta::vanilla_profile(&mc)?;
-    let want = cfg["loader_version"].as_str().filter(|s| !s.is_empty());
-    let (prof, lv) = if meta::meta_url(&loader).is_some() { meta::meta_profile(&loader, &mc, want)? } else { meta::installer_profile(&loader, &mc, root, want)? };
-    let d = root.join("versions").join(&name);
-    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-    let w = |f: String, v: &Value| std::fs::write(d.join(f), serde_json::to_string_pretty(v).unwrap()).map_err(|e| e.to_string());
-    w(format!("{name}.json"), &meta::merge(&vanilla, &prof, &name)?)?;
-    w("TLauncherAdditional.json".into(), &sidecar(&name, &mc, &loader, &lv))?;
-    std::fs::write(d.join(meta::MARKER), json!({"instance": iid}).to_string()).map_err(|e| e.to_string())?;
-    Ok(json!({"name": name, "folder": d.to_string_lossy(), "loader_version": lv, "gamedir": inst.root.to_string_lossy()}))
-}
-
 // ---------- import: TLauncher -> Orbit ----------
 
 const LOADER_LIBS: [(&str, &str); 4] = [("net.fabricmc:fabric-loader", "fabric"), ("org.quiltmc:quilt-loader", "quilt"),
