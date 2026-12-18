@@ -33,6 +33,27 @@ the files (keeping `orbit.exe.old` / `orbit.old` as a backup, restoring it if an
   when you push a tag like `v0.3.0` (the tag must equal `version` in `Cargo.toml`) and bakes `github:<owner>/<repo>` into the updater.
 - Windows installer adds an "Update Orbit" Start Menu entry. Release archives may contain `orbit-updater` too; it is replaced as well.
 
+## CurseForge modpacks
+
+- **Import:** "Import a modpack" takes a Modrinth `.mrpack` or an exported CurseForge `.zip` (`manifest.json` + `overrides/`).
+- **Export:** "Export modpack" has a Modrinth (`.mrpack`) / CurseForge (`.zip`) switch. `mods::build_cf_pack` matches each mod with CurseForge by
+  its file fingerprint (MurmurHash2, `/fingerprints/432`), lists the ones it finds in `manifest.json` and packs the rest into `overrides/`.
+- **Download:** modpacks found with the CurseForge source in Discover install as instances, and "New server from a modpack" has a
+  Modrinth / CurseForge switch. Both need the CurseForge API key (Settings).
+- `mods::load_cf_pack` resolves the manifest's (projectID, fileID) pairs through the CurseForge API and builds the same index a
+  `.mrpack` has, so `apply_modpack` (instances) and `servers::apply_pack` (servers) install either kind. Files whose author blocks
+  third-party downloads are skipped and listed in the log with their CurseForge link.
+
+## Custom setup extras (Add Optimization, Add skin support)
+Both are toggle switches in Create instance > Custom, off by default.
+- **Add Optimization** (`src/optimization.rs`, lists in `assets/optimization/`): Fabric is pinned to Minecraft 26.4 by the `minecraft = 26.4` line in
+  `Just_Optimized_FABRIC.txt`; the other loaders' ceilings are computed from Modrinth. Every mod it skips, and every warning, is written to the instance's Logs tab.
+- **Add skin support** (`src/skins.rs`): per instance, stored as `skin_support` in the instance state. Switching it on always adds Orbit's Skin mod and
+  resource pack (where a jar is bundled: see `MOD_JARS` / `SKINPACK_MC`) and installs the restorer mod you pick from Modrinth: `"skinsrestorer"`
+  (SkinsRestorer by SRTeam) or `"skinrestorer"` (Skin Restorer by Lionarius). Off unless chosen; an instance that didn't opt in has Orbit's own skin
+  files removed at launch. Also switchable in Instance settings > General.
+- **Logs tab:** `logs/orbit-setup.log` (written by both, lines like `[12:00:01] [Orbit/WARN]: Skipped X: reason`) is shown above the game log, so the "Warnings and errors" filter finds them.
+
 ## Minecraft 1.12 and older
 Launching works for vanilla and Forge on 1.12 and below: those versions describe their command line with `minecraftArguments`
 (handled when merging a loader profile), need Java 8 (Orbit fetches Mojang's `jre-legacy`; a newer system Java is never used for them,
@@ -104,10 +125,10 @@ Settings > Appearance has the colour theme, a **High contrast** switch (stronger
 theme) and an **Accent colour** picker (presets or any colour). Text in the accent colour is lightened/darkened until it is readable on the
 current theme (7:1 in high contrast). Stored as the `accent` and `high_contrast` settings.
 
-**Themes** (30 choices, grouped in the picker): *Standard* (Dark, Light, OLED, Black on black, Sync with system), *Dark themes* (Tokyo Night, Nord,
-Dracula, Gruvbox, Solarized Dark, Rosé Pine, Forest, Mocha, Crimson, Sunset), *Light themes* (Solarized Light, Sakura, Mint, Sepia, Lavender) and
-*Animated* (Christmas, Halloween, Glitch, Synthwave, Aurora, **Space**: twinkling stars, a drifting nebula and the odd shooting star; **Ocean**: swaying
-light rays and rising bubbles). The new animated themes are CSS only and obey the animation switch and the battery saver like the others.
+**Themes** (grouped in the picker): *Standard* (Light, OLED, Black on black, Sync with system; OLED is the default dark theme and what Sync uses for dark; the Dark theme is gone and a saved "dark" maps to OLED), *Dark themes* (Tokyo Night, Nord,
+Gruvbox, Solarized Dark, Rosé Pine, Forest, Mocha, Crimson, Sunset), *Light themes* (Solarized Light, Sakura, Mint, Lavender) and
+*Animated* (Christmas Light/OLED and Halloween Light/OLED (with bats) as separate cards, Glitch, Synthwave, **Space**: twinkling stars, a drifting nebula and the odd shooting star; **Ocean**: swaying
+light rays and rising bubbles). The new animated themes are CSS only and obey the animation switch and the battery saver like the others. Every animated theme has its own options in Settings > Appearance (for example how many fish, fireflies or petals, how often lightning strikes or UFOs visit, and switches for the sun, cup, spider and so on); Reset restores that theme's defaults, and switching theme does too.
 - Adding a theme: put a `html[data-theme=<name>]{...}` variable block in `ui/index.src.html`, add a row to the `th` list in `pAppearance`, add the
   name to `THEMES` in `src/api.rs`, then run `node tools/minify-ui.mjs`. **A name ending in `light` is treated as a light theme** (accent
   contrast, previews and the high-contrast rules all key off that). Light themes that have a tinted page keep it in high contrast with a
@@ -170,7 +191,7 @@ API: `GET /api/optimization` -> `{loaders, ceilings, errors}` (`errors` says why
 
 ## Safety and convenience features (added in this build)
 
-- **World backups** (instances and servers): Back up now, automatic backup before launch/start (only when worlds changed), schedules for servers, keep the last N, one-click restore (a "Before restore" copy is saved first).
+- **World backups** (instances: Settings > Backups & snapshots; servers: Settings tab, below the options; snapshots are opened from the same place): Back up now, automatic backup before launch/start (only when worlds changed), schedules for servers, keep the last N, one-click restore (a "Before restore" copy is saved first).
 - **Snapshots** of mods, packs and shaders (optionally worlds) are taken before updates; "Undo the update" restores them.
 - **Recycle bin**: deleted instances and servers wait for 7 days by default (Settings > Disk & recycle bin).
 - **Notes** per instance and server, stored in their own file.

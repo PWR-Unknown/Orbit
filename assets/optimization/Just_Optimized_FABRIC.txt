@@ -5,7 +5,7 @@
 # exists and Sodium and Lithium both have a build.
 
 fabric-loader = 0.20.1
-minecraft = 26.3
+minecraft = 26.4
 
 [mods]
 BadOptimizations
@@ -40,3 +40,5 @@ Sodium
 VMP
 YACL
 zconfig
+# Not an optimization: the Skin Restorer mod by Lionarius (not SkinsRestorer), for showing your own skin. Last, so it never wins a conflict.
+Skin Restorer

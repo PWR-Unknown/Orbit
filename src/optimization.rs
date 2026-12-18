@@ -343,6 +343,30 @@ fn remove_installed(inst: &mut Instance, pid: &str) {
 /// Install the resolved optimization set into `inst` (an instance on a supported loader at or below the ceiling
 /// version). Never fails: the returned object says what happened.
 pub fn apply(inst: &mut Instance, log: &mut Log) -> Value {
+    let r = apply_inner(inst, log);
+    write_report(&inst.root, &inst.mc(), &inst.loader(), &r);
+    r
+}
+
+/// Writes what `apply` did to the instance's Logs tab: what was added, and every mod that was skipped (with why),
+/// every warning and any error, so none of it is only a toast that disappears.
+fn write_report(root: &std::path::Path, mc: &str, loader: &str, r: &Value) {
+    let strs = |k: &str| r[k].as_array().map_or(0, |a| a.len());
+    let name = crate::meta::label(loader);
+    let mut lines: Vec<(&str, String)> = vec![];
+    if r["ok"] == true {
+        lines.push(("INFO", format!("Add Optimization for {name} {mc}: {} mods added, {} skipped, {} warning{}.", strs("installed"), strs("skipped"), strs("warnings"), if strs("warnings") == 1 { "" } else { "s" })));
+    } else {
+        lines.push(("ERROR", format!("Add Optimization for {name} {mc} failed: {}", r["error"].as_str().unwrap_or("unknown error"))));
+    }
+    for s in r["skipped"].as_array().into_iter().flatten() {
+        lines.push(("WARN", format!("Skipped {}: {}", s["title"].as_str().unwrap_or("a mod"), s["reason"].as_str().unwrap_or("no reason given"))));
+    }
+    for w in r["warnings"].as_array().into_iter().flatten() { lines.push(("WARN", w.as_str().unwrap_or("").to_string())); }
+    crate::store::setup_log(root, &lines);
+}
+
+fn apply_inner(inst: &mut Instance, log: &mut Log) -> Value {
     let (mc, loader) = (inst.mc(), inst.loader());
     let fail = |e: String| json!({"requested": true, "ok": false, "error": e, "installed": [], "skipped": [], "warnings": []});
     let plan = match resolve(&mc, &loader) { Ok(p) => p, Err(e) => { log.push(format!("! {e}")); return fail(e); } };
@@ -427,7 +451,7 @@ mod tests {
     #[test]
     fn only_a_pinned_line_overrides_the_rule() {
         let c = ceilings(|_| Err("none".into()));
-        assert_eq!(c.versions.get("fabric").map(String::as_str), Some("26.3"));   // pinned in its list
+        assert_eq!(c.versions.get("fabric").map(String::as_str), Some("26.4"));   // pinned in its list
         assert!(!c.versions.contains_key("neoforge") && !c.versions.contains_key("forge") && !c.versions.contains_key("quilt"));
         assert_eq!(c.errors.len(), 3);
     }
@@ -435,7 +459,7 @@ mod tests {
     #[test]
     fn unpinned_loaders_take_the_computed_version() {
         let c = ceilings(|l| Ok(format!("computed-{l}")));
-        assert_eq!(c.versions["fabric"], "26.3");           // pin wins when there is one
+        assert_eq!(c.versions["fabric"], "26.4");           // pin wins when there is one
         assert_eq!(c.versions["neoforge"], "computed-neoforge");
         assert!(c.errors.is_empty());
     }
@@ -444,12 +468,13 @@ mod tests {
     fn gate_allows_the_ceiling_and_older_release_versions_on_supported_loaders() {
         let c = ceilings(|l| match l { "forge" => Ok("1.20.1".to_string()), "neoforge" => Ok("26.1".to_string()), "quilt" => Ok("1.21.1".to_string()), _ => Err("x".into()) });
         assert!(check("fabric", "26.3", &c).is_ok());
+        assert!(check("fabric", "26.4", &c).is_ok());          // released 2026-12-09
+        assert!(check("fabric", "26.5", &c).is_err());
         assert!(check("neoforge", "26.1", &c).is_ok());
         assert!(check("neoforge", "1.21.1", &c).is_ok());      // no longer stuck at 1.21.1
         assert!(check("fabric", "1.21.1", &c).is_ok());
         assert!(check("neoforge", "1.20.4", &c).is_ok());
         assert!(check("neoforge", "26.3", &c).is_err());       // above NeoForge's ceiling
-        assert!(check("fabric", "26.4", &c).is_err());
         assert!(check("fabric", "24w10a", &c).is_err());       // snapshots
         assert!(check("fabric", "1.21.1-pre1", &c).is_err());  // pre-releases
         assert!(check("forge", "1.20.1", &c).is_ok());
@@ -523,6 +548,20 @@ mod tests {
         let (kept, skipped) = select(vec![cand("a", &[]), cand("b", &["a"]), cand("c", &[]), cand("d", &["c"])], 10);
         assert_eq!(kept.iter().map(|k| k.pid.as_str()).collect::<Vec<_>>(), ["a", "c"]);
         assert_eq!(skipped.len(), 2);
+    }
+
+    #[test]
+    fn skipped_mods_and_warnings_land_in_the_logs_tab_file() {
+        let d = std::env::temp_dir().join(format!("orbit-optlog-{}", rand::random::<u64>()));
+        let r = json!({"ok": true, "installed": [{"title": "Sodium"}], "skipped": [{"title": "Krypton", "reason": "no build for Fabric 26.4"}], "warnings": ["Foo declares Minecraft 26.3."]});
+        write_report(&d, "26.4", "fabric", &r);
+        let t = std::fs::read_to_string(d.join("logs").join("orbit-setup.log")).unwrap();
+        assert!(t.contains("[Orbit/INFO]: Add Optimization for Fabric 26.4: 1 mods added, 1 skipped, 1 warning."), "{t}");
+        assert!(t.contains("[Orbit/WARN]: Skipped Krypton: no build for Fabric 26.4"), "{t}");
+        assert!(t.contains("[Orbit/WARN]: Foo declares Minecraft 26.3."), "{t}");
+        write_report(&d, "26.4", "fabric", &json!({"ok": false, "error": "offline", "skipped": [], "warnings": []}));
+        assert!(std::fs::read_to_string(d.join("logs").join("orbit-setup.log")).unwrap().contains("[Orbit/ERROR]: Add Optimization for Fabric 26.4 failed: offline"));
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

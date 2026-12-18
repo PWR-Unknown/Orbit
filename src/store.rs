@@ -86,7 +86,7 @@ pub fn snow_fall() -> u64 { settings().get("snow_fall").and_then(|v| v.as_u64())
 pub fn mouse_radius() -> u64 { settings().get("mouse_radius").and_then(|v| v.as_u64()).unwrap_or(50).clamp(0, 100) }
 /// Seconds between snowplow visits (0 = never, default 60).
 pub fn plow_every() -> u64 { settings().get("plow_every").and_then(|v| v.as_u64()).unwrap_or(60).min(600) }
-/// Right-click drops snowballs to build a snowman (default on).
+/// Clicking drops snowballs to build a snowman (default on).
 pub fn snow_rclick() -> bool { settings().get("snow_rclick").and_then(|v| v.as_bool()).unwrap_or(true) }
 pub fn snow_speed() -> u64 { settings().get("snow_speed").and_then(|v| v.as_u64()).unwrap_or(100).clamp(10, 1000) }
 
@@ -203,6 +203,7 @@ pub fn summary(inst: &Instance) -> Value {
         "cfg": st.get("settings").cloned().unwrap_or(json!({})),
         "groups": st.get("groups").cloned().unwrap_or(json!([])),
         "icon": st.get("icon").cloned().unwrap_or(json!("")),
+        "skin_support": crate::skins::mode_of(st),
     })
 }
 
@@ -337,5 +338,21 @@ mod playtime_tests {
         assert_eq!(r["total"], 190);
         assert_eq!(r["instances"][0]["deleted"], true);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
+/// Appends lines to `<instance>/logs/orbit-setup.log`, the file the instance's Logs tab shows (see `read_log` in
+/// api.rs) above the game's own log. `level` is INFO, WARN or ERROR, so the tab's "Warnings and errors" filter
+/// finds them. Times follow the window's clock (`tz_offset` setting) and fall back to UTC. Best effort.
+pub fn setup_log(root: &std::path::Path, lines: &[(&str, String)]) {
+    use std::io::Write;
+    if lines.is_empty() { return; }
+    let off = settings().get("tz_offset").and_then(|v| v.as_i64()).unwrap_or(0) * 60;
+    let secs = (now() as i64 + off).rem_euclid(86_400);
+    let stamp = format!("{:02}:{:02}:{:02}", secs / 3600, secs % 3600 / 60, secs % 60);
+    let dir = root.join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("orbit-setup.log")) {
+        for (level, msg) in lines { let _ = writeln!(f, "[{stamp}] [Orbit/{level}]: {msg}"); }
     }
 }

@@ -32,3 +32,5 @@ Sodium Extra
 Sodium
 YACL
 zconfig
+# Not an optimization: the Skin Restorer mod by Lionarius (not SkinsRestorer), for showing your own skin. Last, so it never wins a conflict.
+Skin Restorer

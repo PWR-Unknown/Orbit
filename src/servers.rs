@@ -849,6 +849,7 @@ pub fn create_server(task: &Option<String>, b: &Value) -> Res {
     let port = if b["port"].is_null() || b["port"] == 0 || b["port"] == "" { 25565 } else { num(&b["port"]).ok_or("Port must be a number.")? };
     if !(1024..=65535).contains(&port) { return err("Port should be between 1024 and 65535."); }
     let pack = s(b, "modpack").trim().to_string();
+    let psrc = if s(b, "modpack_source") == "curseforge" { "curseforge" } else { "modrinth" };
     let (egg, mc, lv) = (s(b, "egg").to_string(), s(b, "mc").to_string(), s(b, "loader_version").to_string());
     if pack.is_empty() && !is_egg(&egg) { return err("Pick a server type."); }
     std::fs::create_dir_all(servers_dir()).map_err(|e| e.to_string())?;
@@ -861,7 +862,8 @@ pub fn create_server(task: &Option<String>, b: &Value) -> Res {
             let (mut e, mut m, mut l) = (egg.clone(), mc.clone(), lv.clone());
             let mut info = None;
             if !pack.is_empty() {
-                let i = mods::fetch_modpack(&pack, &tmp, None)?;
+                if psrc == "curseforge" { crate::api::use_key(); }
+                let i = mods::fetch_pack(psrc, &pack, &tmp, None)?;
                 e = i.loader.clone(); m = i.mc.clone(); l = i.loader_version.clone();
                 if !is_egg(&e) || egg_info(&e).content != Some("mods") {
                     return err("That modpack needs a loader Orbit can't run as a server (only Fabric, Quilt, Forge and NeoForge).");
@@ -872,7 +874,7 @@ pub fn create_server(task: &Option<String>, b: &Value) -> Res {
             for (k, v) in install_egg(&root, &e, &m, &l)? { cfg[k] = v; }
             if let Some(i) = &info {
                 apply_pack(&root, i, log)?;
-                cfg["modpack"] = json!({"title": i.title, "version": i.version, "project_id": i.project_id});
+                cfg["modpack"] = json!({"title": i.title, "version": i.version, "project_id": i.project_id, "source": psrc});
             }
             accept_eula(&root)?;
             if e != "velocity" {
@@ -1550,6 +1552,8 @@ pub fn update_content(task: &Option<String>, name: &str, keys: &[String]) -> Res
 fn apply_pack(root: &Path, info: &mods::PackInfo, log: &mut Log) -> Res<()> {
     let files: Vec<Value> = info.index["files"].as_array().into_iter().flatten().filter(|f| f["env"]["server"] != "unsupported").cloned().collect();
     util::track_expected(files.len());
+    mods::pack_notes(info, log);
+    if info.index["cf"] == true { log.push("! CurseForge packs don't say which mods are client-only. If the server won't start, remove client-only mods in its Mods tab.".into()); }
     let mut data = read_content(root);
     for (n, fe) in files.iter().enumerate() {
         let rel = s(fe, "path");
@@ -1577,12 +1581,14 @@ fn apply_pack(root: &Path, info: &mods::PackInfo, log: &mut Log) -> Res<()> {
         }
         log.push(format!("  + [{}/{}] {tname}", n + 1, files.len()));
     }
+    let mut over: Vec<String> = vec!["overrides".into(), "server-overrides".into()];
+    if let Some(o) = info.index["cf_overrides"].as_str().filter(|o| !o.is_empty()) { if !over.iter().any(|x| x == o) { over.push(o.to_string()); } }
     let mut z = zip::ZipArchive::new(std::fs::File::open(&info.pack).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     for i in 0..z.len() {
         let mut m = z.by_index(i).map_err(|e| e.to_string())?;
         let name = m.name().to_string();
         let (head, rel) = name.split_once('/').unwrap_or((&name, ""));
-        if !["overrides", "server-overrides"].contains(&head) || rel.is_empty() || m.is_dir() { continue; }
+        if !over.iter().any(|o| o == head) || rel.is_empty() || m.is_dir() { continue; }
         let t = util::safe_join(root, rel)?;
         std::fs::create_dir_all(t.parent().unwrap()).map_err(|e| e.to_string())?;
         let mut out = std::fs::File::create(&t).map_err(|e| e.to_string())?;
@@ -1595,6 +1601,22 @@ fn apply_pack(root: &Path, info: &mods::PackInfo, log: &mut Log) -> Res<()> {
 /// Modrinth modpacks for the new-server dialog (only loaders that can run as a server).
 pub fn search_packs(q: &HashMap<String, String>) -> Res {
     let page = page_of(q);
+    if q.get("source").map(|s| s == "curseforge").unwrap_or(false) {
+        // CurseForge can't filter by "runs on a server", so the pack's loader is checked when the server is created.
+        crate::api::use_key();
+        let has_q = q.get("q").map(|t| !t.is_empty()).unwrap_or(false);
+        let mut p: Vec<(&str, String)> = vec![("gameId", mods::CF_GAME_ID.to_string()), ("classId", "4471".to_string()),
+            ("sortField", (if has_q { "2" } else { "6" }).to_string()), ("sortOrder", "desc".to_string()), ("pageSize", "15".to_string()),
+            ("index", ((page - 1) * 15).to_string())];
+        if let Some(t) = q.get("q").filter(|t| !t.is_empty()) { p.push(("searchFilter", t.clone())); }
+        if let Some(m) = q.get("mc").filter(|m| !m.is_empty()) { p.push(("gameVersion", m.clone())); }
+        let res = mods::cf_get("/mods/search", &p)?;
+        let hits: Vec<Value> = res["data"].as_array().into_iter().flatten().map(|m| json!({
+            "key": m["id"], "ident": m["id"].to_string(), "title": m["name"], "author": m["authors"][0]["name"].as_str().unwrap_or(""),
+            "description": m["summary"], "downloads": m["downloadCount"].as_f64().unwrap_or(0.0) as i64, "icon_url": m["logo"]["thumbnailUrl"],
+            "categories": Vec::<String>::new(), "mc": m["latestFilesIndexes"][0]["gameVersion"].as_str().unwrap_or("")})).collect();
+        return Ok(json!({"hits": hits, "total": res["pagination"]["totalCount"].as_i64().unwrap_or(0)}));
+    }
     let mut facets: Vec<Vec<String>> = vec![vec!["project_type:modpack".into()],
         ["fabric", "quilt", "forge", "neoforge"].iter().map(|l| format!("categories:{l}")).collect(),
         vec!["server_side:required".into(), "server_side:optional".into()]];

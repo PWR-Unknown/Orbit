@@ -2,7 +2,7 @@
 //! ui/index.html works as it is. Errors are plain strings -> HTTP 400 (NOT_PORTED: prefix -> 501).
 use crate::mods::{self, Log};
 use crate::util::{SharedTrack, Track};
-use crate::{auth, dialogs, extras, gamedata, icons, importers, launcher, meta, optimization, safety, servers, store, syncing};
+use crate::{dialogs, extras, gamedata, icons, importers, launcher, meta, optimization, safety, servers, skins, store, syncing};
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -27,11 +27,48 @@ pub enum Out {
 
 // Every theme the UI can store. A name ending in "light" is a light theme. "custom" = the colours saved in `ui_flags.custom`.
 const THEMES: &[&str] = &[
-    "dark", "light", "oled", "blackout", "system",
-    "christmas-light", "christmas-dark", "halloween-light", "halloween-dark", "glitch", "synthwave", "aurora", "space", "ocean",
-    "tokyo-night", "nord", "dracula", "gruvbox", "solarized-dark", "rose-pine", "forest", "mocha", "crimson", "sunset",
-    "solarized-light", "sakura-light", "mint-light", "sepia-light", "lavender-light",
+    "light", "oled", "blackout", "system",
+    "christmas-light", "christmas-dark", "halloween-light", "halloween-dark", "glitch", "synthwave", "space", "ocean",
+    "tokyo-night", "nord", "gruvbox", "solarized-dark", "rose-pine", "forest", "mocha", "crimson", "sunset",
+    "solarized-light", "sakura-light", "mint-light", "lavender-light",
     "custom",
+];
+// Per-theme effect options (Settings > Appearance): family, key, min, max. Values are whole numbers (percent, or 0/1 for switches).
+const FX_OPTS: &[(&str, &str, i64, i64)] = &[
+    ("halloween", "dust", 0, 300),
+    ("halloween", "bats", 0, 300),
+    ("halloween", "spider", 0, 1),
+    ("halloween", "pumpkins", 0, 1),
+    ("space", "stars", 0, 400),
+    ("space", "ufo", 0, 400),
+    ("space", "planet", 0, 1),
+    ("ocean", "fish", 0, 300),
+    ("ocean", "bubbles", 0, 300),
+    ("ocean", "jelly", 0, 400),
+    ("ocean", "weed", 0, 1),
+    ("forest", "flies", 0, 300),
+    ("forest", "leaves", 0, 300),
+    ("forest", "grass", 0, 1),
+    ("sakura", "petals", 0, 300),
+    ("sakura", "fall", 25, 200),
+    ("sakura", "wind", -200, 200),
+    ("synthwave", "shapes", 0, 300),
+    ("synthwave", "streaks", 0, 400),
+    ("glitch", "rain", 0, 100),
+    ("glitch", "blocks", 0, 300),
+    ("glitch", "tear", 0, 400),
+    ("glitch", "trail", 0, 1),
+    ("tokyo", "rain", 0, 300),
+    ("tokyo", "storm", 0, 400),
+    ("tokyo", "clickbolt", 0, 1),
+    ("tokyo", "flash", 0, 1),
+    ("tokyo", "windpush", 0, 1),
+    ("crimson", "embers", 0, 300),
+    ("crimson", "rise", 25, 200),
+    ("sunset", "birds", 0, 300),
+    ("sunset", "sun", 0, 1),
+    ("mocha", "steam", 0, 300),
+    ("mocha", "cup", 0, 1),
 ];
 const SHOT_TYPES: [(&str, &str); 4] = [("png", "image/png"), ("jpg", "image/jpeg"), ("jpeg", "image/jpeg"), ("webp", "image/webp")];
 const SHOT_SKIP: [&str; 14] = ["saves", "mods", "libraries", "versions", "assets", "logs", "config", "resourcepacks", "shaderpacks", "datapacks", "natives", "runtime", "crash-reports", "bin"];
@@ -162,9 +199,9 @@ fn settings(r: &Req) -> Res {
         if let Some(k) = b.get("cf_key").and_then(|v| v.as_str()) { st.insert("cf_key".into(), json!(k.trim())); VCACHE.lock().unwrap().clear(); }
         if let Some(t) = b["theme"].as_str().filter(|t| THEMES.contains(t)) {
             // Picking a different theme brings back that theme's own defaults: drop the per-theme tweaks (accent colour,
-            // snow, mouse radius, bulldozer, snowman). Picking the theme already in use keeps them.
+            // snow, mouse radius, bulldozer, snowman, per-theme effect options). Picking the theme already in use keeps them.
             if st.get("theme").and_then(|v| v.as_str()).unwrap_or("oled") != t {
-                for k in ["accent", "snow_height", "snow_fall", "snow_speed", "mouse_radius", "plow_every", "snow_rclick"] { st.remove(k); }
+                for k in ["accent", "snow_height", "snow_fall", "snow_speed", "mouse_radius", "plow_every", "snow_rclick", "fx"] { st.remove(k); }
             }
             st.insert("theme".into(), json!(t));
         }
@@ -180,7 +217,25 @@ fn settings(r: &Req) -> Res {
         if let Some(o) = b["ui_flags"].as_object().filter(|o| serde_json::to_string(o).map(|t| t.len() <= 20000).unwrap_or(false)) { st.insert("ui_flags".into(), serde_json::Value::Object(o.clone())); } // small UI flags (tour seen, pinned instances, ...)
         if let Some(n) = b["mouse_radius"].as_i64() { st.insert("mouse_radius".into(), json!(n.clamp(0, 100))); } // Christmas/Halloween: mouse radius (%), 0 = off
         if let Some(n) = b["plow_every"].as_i64() { st.insert("plow_every".into(), json!(n.clamp(0, 600))); } // Christmas: seconds between bulldozer visits, 0 = never
-        if let Some(v) = b["snow_rclick"].as_bool() { st.insert("snow_rclick".into(), json!(v)); } // Christmas: right-click builds a snowman
+        if let Some(v) = b["snow_rclick"].as_bool() { st.insert("snow_rclick".into(), json!(v)); } // Christmas: clicking builds a snowman
+        // Per-theme effect options: {"fx": {family: {key: n}}} merges known keys only (clamped); {"fx_reset": family} drops that family's options.
+        if let Some(f) = b["fx_reset"].as_str() {
+            if let Some(m) = st.get_mut("fx").and_then(|v| v.as_object_mut()) { m.remove(f); }
+        }
+        if let Some(o) = b["fx"].as_object() {
+            let mut cur: Map<String, Value> = st.get("fx").and_then(|v| v.as_object().cloned()).unwrap_or_default();
+            for (fam, vals) in o {
+                let Some(vo) = vals.as_object() else { continue };
+                let mut fo: Map<String, Value> = cur.get(fam).and_then(|v| v.as_object().cloned()).unwrap_or_default();
+                for (k, v) in vo {
+                    if let (Some(&(_, _, lo, hi)), Some(n)) = (FX_OPTS.iter().find(|(f, kk, _, _)| *f == fam.as_str() && *kk == k.as_str()), v.as_i64()) {
+                        fo.insert(k.clone(), json!(n.clamp(lo, hi)));
+                    }
+                }
+                if !fo.is_empty() { cur.insert(fam.clone(), Value::Object(fo)); }
+            }
+            st.insert("fx".into(), Value::Object(cur));
+        }
         if let Some(n) = b["snow_fall"].as_i64() { st.insert("snow_fall".into(), json!(n.clamp(1, 100))); } // Christmas: snowfall amount (1 to 100, 10 = default)
         if let Some(n) = b["snow_speed"].as_i64() { st.insert("snow_speed".into(), json!(n.clamp(10, 1000))); } // Christmas: snowfall speed (%)
         // minutes east of UTC, reported by the window; the daily server restart uses it to read the local clock
@@ -255,25 +310,13 @@ fn settings(r: &Req) -> Res {
         dir_setting(&mut st, b, "tlauncher_dir", "TLauncher")?;
         dir_setting(&mut st, b, "modrinth_dir", "Modrinth App")?;
         dir_setting(&mut st, b, "curseforge_dir", "CurseForge")?;
-        // Microsoft accounts
-        if let Some(c) = b["ms_client_id"].as_str() {
-            let c = c.trim();
-            if !c.is_empty() && !re(r"^[0-9a-fA-F-]{36}$").is_match(c) { return Err("An Azure application ID looks like 00000000-0000-0000-0000-000000000000.".into()); }
-            st.insert("ms_client_id".into(), json!(c));
-        }
-        if let Some(a) = b["ms_active"].as_str() {
-            if !a.is_empty() && !auth::accounts().iter().any(|x| x["id"] == a) { return Err("That Microsoft account isn't signed in.".into()); }
-            st.insert("ms_active".into(), json!(a));
-        }
         store::save_settings(&st)?;
-        if let Some(id) = b["ms_remove"].as_str().filter(|x| !x.is_empty()) { auth::remove(id)?; }
     }
     let st = store::settings();
+    // Removed themes: a saved "dark", "dracula", "aurora" (or nothing) is OLED, the dark default; a saved "sepia-light" is Light.
+    let theme = match st.get("theme").and_then(|v| v.as_str()) { Some("dark") | Some("dracula") | Some("aurora") | None => json!("oled"), Some("sepia-light") => json!("light"), Some(t) => json!(t) };
     let g = |k: &str| st.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
     let on = |k: &str| st.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
-    let ms_accts = auth::accounts();
-    let active = g("ms_active");
-    let player = ms_accts.iter().find(|a| a["id"] == active.as_str()).and_then(|a| a["name"].as_str().map(String::from)).unwrap_or_else(|| g("username"));
     Ok(json!({
         "has_cf_key": !g("cf_key").is_empty(),
         "folder": store::inst_dir().to_string_lossy(), "default_folder": store::default_instances().to_string_lossy(),
@@ -287,18 +330,19 @@ fn settings(r: &Req) -> Res {
         "discord_presence": on("discord_presence"), "discord_hide_names": on("discord_hide_names"), "discord_ready": crate::discord::configured(), "discord_status": crate::discord::status(),
         "tl_dir": store::tl_root().to_string_lossy(), "tl_default": store::default_mc_dir().to_string_lossy(),
         "tl_is_default": g("tlauncher_dir").is_empty(), "is_default": g("instances_dir").is_empty(),
-        "theme": st.get("theme").cloned().unwrap_or(json!("oled")), "moved": moved,
+        "theme": theme, "moved": moved,
         "accent": g("accent"), "high_contrast": st.get("high_contrast").and_then(|v| v.as_bool()).unwrap_or(true),
         "close_warning": store::close_warning(), "close_timer": store::close_timer(),
         "animations": st.get("animations").and_then(|v| v.as_bool()).unwrap_or(true),
         "snow_height": store::snow_height(), "snow_speed": store::snow_speed(), "snow_fall": store::snow_fall(), "mouse_radius": store::mouse_radius(), "plow_every": store::plow_every(), "snow_rclick": store::snow_rclick(),
+        "fx": st.get("fx").cloned().unwrap_or(json!({})),
         "ui_flags": st.get("ui_flags").cloned().unwrap_or(json!({})),
         "mr_dir": store::mr_root().to_string_lossy(), "mr_default": store::default_modrinth_dir().to_string_lossy(),
         "mr_is_default": g("modrinth_dir").is_empty(),
         "cfa_dir": store::cfapp_root().to_string_lossy(), "cfa_default": store::default_curseforge_dir().to_string_lossy(),
         "cfa_is_default": g("curseforge_dir").is_empty(),
         "count": store::instance_folders(&store::inst_dir()).len(),
-        "ms_accounts": ms_accts, "ms_active": active, "ms_client_id": auth::client_id(), "player": player,
+        "player": g("username"),
     }))
 }
 
@@ -361,6 +405,15 @@ fn delete_group(name: &str) -> Result<(), String> { rewrite_groups(|g| g.into_it
 
 fn valid_id(id: &str) -> Result<(), String> { if store::valid_id(id) { Ok(()) } else { Err("bad instance id".into()) } }
 fn inst_path(id: &str) -> Result<PathBuf, String> { valid_id(id)?; Ok(store::inst_dir().join(id)) }
+
+/// Only plain web links are handed to the system browser: http(s), a real host, no spaces or control characters.
+/// (Anything else, such as file:, javascript: or custom protocols, is refused.)
+pub fn web_link_ok(u: &str) -> bool {
+    (u.starts_with("https://") || u.starts_with("http://"))
+        && u.len() <= 2048
+        && !u.chars().any(|c| c.is_control() || c == ' ' || c == '"' || c == '<' || c == '>')
+        && !crate::util::host_of(u).is_empty()
+}
 
 pub fn open_path(target: &str) {
     use std::process::Command;
@@ -451,16 +504,27 @@ fn optimization_ceilings() -> optimization::Ceilings {
 
 fn optimization_info() -> Res { let c = optimization_ceilings(); Ok(json!({"loaders": optimization::SUPPORTED, "ceilings": c.versions, "errors": c.errors})) }
 
-/// Custom setup with "Add Optimization" ticked. The rule is enforced here, before anything is created; after
-/// that the instance always exists and the optimization outcome (ok / error / skipped) rides along in the reply.
-fn create_instance_optimized(task: &Option<String>, name: &str, mc: &str, loader: &str, lv: &str) -> Res {
-    optimization::check(loader, mc, &optimization_ceilings())?;
+/// Custom setup with "Add Optimization" and/or "Add skin support" switched on. The optimization rule is enforced here,
+/// before anything is created; after that the instance always exists and each outcome (ok / error / skipped) rides
+/// along in the reply, and is also written to the instance's Logs tab.
+fn create_instance_extras(task: &Option<String>, name: &str, mc: &str, loader: &str, lv: &str, optimize: bool, skin: &str) -> Res {
+    if optimize { optimization::check(loader, mc, &optimization_ceilings())?; }
     let mut inst = create_instance_raw(name, mc, loader, lv)?;
-    let mut report = Value::Null;
-    let (log, _) = run_job(task, |log| { report = optimization::apply(&mut inst, log); Ok(()) });
+    let (mut opt, mut sk) = (Value::Null, Value::Null);
+    let mut all: Vec<String> = vec![];
+    if optimize {
+        let (log, _) = run_job(task, |log| { opt = optimization::apply(&mut inst, log); Ok(()) });
+        all.extend(log);
+    }
+    if !skin.is_empty() {
+        let player = store::settings().get("username").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let (log, _) = run_job(task, |log| { sk = skins::apply_support(&mut inst, skin, &player, log); Ok(()) });
+        all.extend(log);
+    }
     let mut out = store::summary(&inst);
-    out["optimization"] = report;
-    out["log"] = json!(log);
+    if optimize { out["optimization"] = opt; }
+    if !skin.is_empty() { out["skin_support_result"] = sk; }
+    out["log"] = json!(all);
     Ok(out)
 }
 
@@ -498,22 +562,25 @@ fn export_pack(inst: &store::Instance, b: &Value) -> Res {
     let version = s(b, "version").trim();
     let safe = re(r#"[\\/:*?"<>|]+"#).replace_all(&format!("{name} {version}"), "").trim_matches([' ', '.']).to_string();
     let safe = if safe.is_empty() { "modpack".to_string() } else { safe };
+    let cf = s(b, "format") == "curseforge";
+    let ext = if cf { "zip" } else { "mrpack" };
     let dest = s(b, "dest").trim();
     let d = if !dest.is_empty() {
         let mut d = expand(dest);
-        if d.extension().map(|e| e.to_string_lossy().to_lowercase()) != Some("mrpack".into()) { d = d.with_file_name(format!("{}.mrpack", d.file_name().unwrap_or_default().to_string_lossy())); }
+        if d.extension().map(|e| e.to_string_lossy().to_lowercase()) != Some(ext.into()) { d = d.with_file_name(format!("{}.{ext}", d.file_name().unwrap_or_default().to_string_lossy())); }
         d
     } else {
         let base = store::home_dir().join("Downloads");
-        let mut d = base.join(format!("{safe}.mrpack"));
+        let mut d = base.join(format!("{safe}.{ext}"));
         let mut n = 2;
-        while d.exists() { d = base.join(format!("{safe} ({n}).mrpack")); n += 1; }
+        while d.exists() { d = base.join(format!("{safe} ({n}).{ext}")); n += 1; }
         d
     };
     let include: Vec<String> = b["include"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
     let _g = JOB_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     use_key();
-    mods::build_mrpack(inst, &d, name, version, s(b, "description"), &include)
+    if cf { mods::build_cf_pack(inst, &d, name, version, s(b, "description"), &include) }
+    else { mods::build_mrpack(inst, &d, name, version, s(b, "description"), &include) }
 }
 
 pub fn toggle_content(inst: &mut store::Instance, key: &str) -> Result<(), String> {
@@ -540,17 +607,29 @@ fn list_files(inst: &store::Instance, rel: &str) -> Res {
     Ok(json!({"path": path, "entries": out}))
 }
 
+/// The Logs tab: Orbit's own setup notes (what Add Optimization / Add skin support skipped or warned about, from
+/// `logs/orbit-setup.log`) followed by the game's latest log.
 fn read_log(inst: &store::Instance) -> Res {
-    let cands: Vec<PathBuf> = ["latest.log", "quarry-launch.log"].iter().map(|n| inst.root.join("logs").join(n)).filter(|p| p.is_file()).collect();
-    let Some(f) = cands.into_iter().max_by_key(|c| std::fs::metadata(c).and_then(|m| m.modified()).ok()) else { return Ok(json!({"text": "", "name": ""})) };
     use std::io::{Read, Seek, SeekFrom};
-    let mut fh = std::fs::File::open(&f).map_err(|e| e.to_string())?;
-    let len = fh.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
-    fh.seek(SeekFrom::Start(len.saturating_sub(120_000))).map_err(|e| e.to_string())?;
-    let mut buf = vec![]; fh.read_to_end(&mut buf).map_err(|e| e.to_string())?;
-    let text = String::from_utf8_lossy(&buf);
-    let lines: Vec<&str> = text.lines().collect();
-    Ok(json!({"text": lines[lines.len().saturating_sub(400)..].join("\n"), "name": f.file_name().unwrap().to_string_lossy()}))
+    let tail = |f: &Path, keep: usize| -> Result<String, String> {
+        let mut fh = std::fs::File::open(f).map_err(|e| e.to_string())?;
+        let len = fh.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
+        fh.seek(SeekFrom::Start(len.saturating_sub(120_000))).map_err(|e| e.to_string())?;
+        let mut buf = vec![]; fh.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&buf);
+        let lines: Vec<&str> = text.lines().collect();
+        Ok(lines[lines.len().saturating_sub(keep)..].join("\n"))
+    };
+    let setup = inst.root.join("logs").join("orbit-setup.log");
+    let orbit = if setup.is_file() { tail(&setup, 200).unwrap_or_default() } else { String::new() };
+    let cands: Vec<PathBuf> = ["latest.log", "quarry-launch.log"].iter().map(|n| inst.root.join("logs").join(n)).filter(|p| p.is_file()).collect();
+    let game = cands.into_iter().max_by_key(|c| std::fs::metadata(c).and_then(|m| m.modified()).ok());
+    let (text, name) = match game {
+        Some(f) => (tail(&f, 400)?, f.file_name().unwrap().to_string_lossy().into_owned()),
+        None => (String::new(), String::new()),
+    };
+    let both = match (orbit.is_empty(), text.is_empty()) { (true, _) => text, (false, true) => orbit, (false, false) => format!("{orbit}\n{text}") };
+    Ok(json!({"text": both, "name": name}))
 }
 
 fn page_url(key: &str, m: &Value) -> String {
@@ -721,24 +800,31 @@ fn pack_job(task: &Option<String>, get_info: impl FnOnce(&Path) -> Result<mods::
 fn tmp_dir() -> PathBuf { std::env::temp_dir().join(format!("orbit-pack-{:08x}", rand::random::<u32>())) }
 
 fn install_modpack(task: &Option<String>, source: &str, ident: &str, mc: &str, version_id: &str) -> Res {
-    if source != "modrinth" { return Err("CurseForge modpacks aren't supported yet. Switch the source to Modrinth.".into()); }
     let (ident, mc, vid) = (ident.to_string(), mc.to_string(), version_id.to_string());
-    pack_job(task, move |tmp| if vid.is_empty() { mods::fetch_modpack(&ident, tmp, if mc.is_empty() { None } else { Some(&mc) }) } else { mods::fetch_pack_version(&ident, &vid, tmp) }, tmp_dir())
+    let mcv = |m: &String| if m.is_empty() { None } else { Some(m.clone()) };
+    if source == "curseforge" {
+        use_key();
+        return pack_job(task, move |tmp| mods::fetch_cf_modpack(&ident, tmp, mcv(&mc).as_deref(), Some(vid.as_str())), tmp_dir());
+    }
+    pack_job(task, move |tmp| if vid.is_empty() { mods::fetch_modpack(&ident, tmp, mcv(&mc).as_deref()) } else { mods::fetch_pack_version(&ident, &vid, tmp) }, tmp_dir())
 }
 
 fn upload_modpack(task: &Option<String>, name: &str, data: &[u8]) -> Res {
-    if !name.to_lowercase().ends_with(".mrpack") { return Err("Choose a .mrpack file (Modrinth modpack).".into()); }
+    let lower = name.to_lowercase();
+    let cf = lower.ends_with(".zip");
+    if !cf && !lower.ends_with(".mrpack") { return Err("Choose a .mrpack (Modrinth) or .zip (CurseForge) modpack file.".into()); }
     if data.is_empty() { return Err("That file is empty.".into()); }
     let tmp = tmp_dir();
     std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
-    let path = tmp.join("upload.mrpack");
+    let path = tmp.join(if cf { "upload.zip" } else { "upload.mrpack" });
     std::fs::write(&path, data).map_err(|e| e.to_string())?;
+    if cf { use_key(); return pack_job(task, move |_| mods::load_cf_pack(&path), tmp); }
     pack_job(task, move |_| mods::load_mrpack(&path), tmp)
 }
 
 fn create_from_project(task: &Option<String>, source: &str, ident: &str, ptype: &str) -> Res {
-    if source != "modrinth" { return Err("Only Modrinth projects can start an instance for now.".into()); }
     if ptype == "modpack" { return install_modpack(task, source, ident, "", ""); }
+    if source != "modrinth" { return Err("Only Modrinth projects can start an instance for now.".into()); }
     use_key();
     let meta = mods::api_get(&format!("/project/{ident}"), &[])?;
     if meta.is_null() { return Err("That project wasn't found on Modrinth.".into()); }
@@ -992,8 +1078,7 @@ fn instance_action(r: &Req, iid: &str, act: &str) -> Result<Out, String> {
             let quick = if !s(b, "world").is_empty() { Some(("singleplayer".to_string(), s(b, "world").to_string())) }
                 else if !s(b, "server").is_empty() { Some(("multiplayer".to_string(), s(b, "server").to_string())) } else { None };
             let name = inst.state["name"].as_str().unwrap_or(iid).to_string();
-            let account = if !s(b, "account_id").is_empty() { Some(("ms".to_string(), s(b, "account_id").to_string())) }
-                else if !s(b, "account_name").is_empty() { Some(("offline".to_string(), valid_name(s(b, "account_name"))?)) } else { None };
+            let account = if !s(b, "account_name").is_empty() { Some(("offline".to_string(), valid_name(s(b, "account_name"))?)) } else { None };
             json_out(launcher::start(&inst.root, iid, &name, store::settings(), store::meta_dir(), quick, account, b["extra"] == true))
         }
         (_, "worlds") => Ok(Out::Json(json!({"worlds": gamedata::list_worlds(&inst.root)}))),
@@ -1007,6 +1092,14 @@ fn instance_action(r: &Req, iid: &str, act: &str) -> Result<Out, String> {
             Some(k) if k.strip_prefix(&iid[..]).map_or(false, |r| r.starts_with('@')) => launcher::status(k),
             _ => launcher::status(iid) })),
         (_, "logs") => json_out(read_log(&inst)),
+        (_, "skin-support") if m == "POST" => {
+            if launcher::instance_busy(iid) { return Err("Close the game before changing skin support.".into()); }
+            let mode = match s(b, "mode") { "skinsrestorer" => "skinsrestorer", "skinrestorer" => "skinrestorer", "" | "off" => "", _ => return Err("Choose SkinsRestorer, Skin Restorer or off.".into()) };
+            let player = store::settings().get("username").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mut res = Value::Null;
+            let (log, _) = run_job(&r.task, |log| { res = skins::apply_support(&mut inst, mode, &player, log); Ok(()) });
+            let mut d = instance_detail(iid)?; d["log"] = json!(log); d["skin_support_result"] = res; Ok(Out::Json(d))
+        }
         (_, "files") => json_out(list_files(&inst, q.get("path").map(|s| s.as_str()).unwrap_or(""))),
         (_, "toggle") => { toggle_content(&mut inst, s(b, "key"))?; let mut d = instance_detail(iid)?; d["log"] = json!([]); Ok(Out::Json(d)) }
         (_, "config") => {
@@ -1145,10 +1238,15 @@ pub fn route(r: &Req) -> Result<Out, String> {
         "/api/share/inspect" if m == "POST" => return j(extras::share_inspect(s(b, "code"))),
         "/api/share/import" if m == "POST" => return j(share_import(&r.task, s(b, "code"), s(b, "name"))),
         "/api/compare" => return j(compare_instances(qs("a"), qs("b"))),
+        "/api/skins" => return j(skins::list()),
+        "/api/skins/add" if m == "POST" => return j(skins::add_remote(s(b, "source"), s(b, "value"), s(b, "name"), s(b, "model"))),
+        "/api/skins/upload" if m == "POST" => return j(skins::add_upload(qs("name"), qs("model"), &r.raw)),
+        "/api/skins/pick" if m == "POST" => return j(skins::pick(s(b, "model"))),
+        "/api/skins/update" if m == "POST" => return j(skins::update(s(b, "id"), s(b, "name"), s(b, "model"), s(b, "link"))),
+        "/api/skins/select" if m == "POST" => return j(skins::select(s(b, "id"))),
+        "/api/skins/delete" if m == "POST" => return j(skins::delete(s(b, "id"))),
+        "/api/skins/img" => return skins::png(qs("id")).map(|d| Out::Bytes(d, "image/png")),
         "/api/settings" => return j(settings(r)),
-        "/api/auth/begin" if m == "POST" => return j(if auth::MS_LOGIN_DISABLED { Err("Microsoft sign-in is temporarily disabled.".into()) } else { auth::begin() }),
-        "/api/auth/status" => return j(Ok(auth::status())),
-        "/api/auth/cancel" if m == "POST" => { auth::cancel(); return j(Ok(json!({"ok": true}))); }
         "/api/modpack/install" if m == "POST" => return j(install_modpack(&r.task, if s(b, "source").is_empty() { "modrinth" } else { s(b, "source") }, s(b, "ident"), s(b, "mc"), s(b, "version_id"))),
         "/api/import/scan" => return j(import_scan(qs("launcher"))),
         "/api/import/inspect" => {
@@ -1184,13 +1282,13 @@ pub fn route(r: &Req) -> Result<Out, String> {
         "/api/tasks" => return j(tasks(r)),
         "/api/open-url" if m == "POST" => {
             let u = s(b, "url");
-            let ok = ["https://modrinth.com/", "https://www.curseforge.com/", "https://curseforge.com/"].iter().any(|h| u.starts_with(h));
-            if !ok { return Err("That link can't be opened from here.".into()); }
+            if !web_link_ok(u) { return Err("That link can't be opened from here.".into()); }
             open_path(u);
             return j(Ok(json!({"ok": true})));
         }
         "/api/browse" if m == "POST" => return j(Ok(json!({"path": dialogs::pick_folder(s(b, "start"))}))),
         "/api/optimization" => return j(optimization_info()),
+        "/api/skin-support" => return j(Ok(skins::support_info())),
         "/api/loader-versions" => return j(loader_versions(qs("loader"), qs("mc"))),
         "/api/pick-save" if m == "POST" => {
             let name = if s(b, "name").is_empty() { "modpack.mrpack" } else { s(b, "name") };
@@ -1222,7 +1320,9 @@ pub fn route(r: &Req) -> Result<Out, String> {
             return j(Ok(res));
         }
         "/api/instances" => {
-            if m == "POST" && b["optimize"] == true { return j(create_instance_optimized(&r.task, s(b, "name"), s(b, "mc"), s(b, "loader"), s(b, "loader_version"))); }
+            if m == "POST" && (b["optimize"] == true || ["skinsrestorer", "skinrestorer"].contains(&s(b, "skin_support"))) {
+                return j(create_instance_extras(&r.task, s(b, "name"), s(b, "mc"), s(b, "loader"), s(b, "loader_version"), b["optimize"] == true, s(b, "skin_support")));
+            }
             if m == "POST" { return j(create_instance(s(b, "name"), s(b, "mc"), s(b, "loader"), s(b, "loader_version"))); }
             return j(Ok(json!({"instances": list_instances()})));
         }

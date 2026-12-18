@@ -1,7 +1,7 @@
 //! Orbit's game launcher (port of launcher.py): installs what a version needs, then starts Minecraft.
 //!   1. build a version profile (vanilla + loader)   2. download client, libraries, assets
 //!   3. extract natives   4. find Java   5. build the command line and spawn the game
-//! The player is either a Microsoft/Mojang account (see auth.rs) or an offline player.
+//! The player is an offline player (see auth.rs).
 use crate::auth::Identity;
 use crate::store::{self, Instance};
 use crate::meta;
@@ -479,23 +479,18 @@ pub fn instance_busy(iid: &str) -> bool {
     with_run(|m| m.values().any(|s| is_active(s) && s["iid"].as_str() == Some(iid)))
 }
 
-/// Which account a run plays as: (display name, key "ms:<id>" / "off:<name>"). `settings` already holds any override.
+/// Which account a run plays as: (display name, key "off:<name>"). `settings` already holds any override.
 fn account_of(settings: &Map<String, Value>) -> (String, String) {
-    let active = settings.get("ms_active").and_then(|v| v.as_str()).unwrap_or("");
-    if !active.is_empty() {
-        if let Some(a) = crate::auth::accounts().into_iter().find(|a| a["id"] == active) { return (a["name"].as_str().unwrap_or("").to_string(), format!("ms:{active}")); }
-    }
     let n = settings.get("username").and_then(|v| v.as_str()).filter(|n| !n.is_empty()).unwrap_or("Player").to_string();
     (n.clone(), format!("off:{n}"))
 }
 
 /// Starts the game. The first run of an instance is keyed by the instance id. While it is still going, `extra` = true
-/// starts one more run of the same instance (key "<iid>@2", "<iid>@3", ...) under `account` = ("ms" | "offline", id | name).
+/// starts one more run of the same instance (key "<iid>@2", "<iid>@3", ...) under `account` = ("offline", name).
 pub fn start(inst_root: &Path, iid: &str, name: &str, mut settings: Map<String, Value>, meta: PathBuf, quick: Option<(String, String)>, account: Option<(String, String)>, extra: bool) -> Res {
     if let Some((kind, val)) = &account {
         match kind.as_str() {
-            "ms" => { if !crate::auth::accounts().iter().any(|a| a["id"] == val.as_str()) { return Err("That Microsoft account isn't signed in.".into()); } settings.insert("ms_active".into(), json!(val)); }
-            "offline" => { settings.insert("ms_active".into(), json!("")); settings.insert("username".into(), json!(val)); }
+            "offline" => { settings.insert("username".into(), json!(val)); }
             _ => return Err("Unknown account type.".into()),
         }
     }
@@ -590,7 +585,7 @@ fn run(iid: &str, real_iid: &str, inst_root: &Path, settings: &Map<String, Value
     if iid == real_iid && crate::servers::auto_deps() { auto_deps(iid, inst_root, &prog); }   // an extra run starts beside a game that is already set up
     let inst = Instance::open(inst_root);
     let icfg = inst.state["settings"].as_object().cloned().unwrap_or_default();
-    let who = crate::auth::identity(settings)?;
+    let who = crate::auth::identity(settings);
     let (profile, plan, java) = {
         let _g = INSTALL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         prog("Preparing the game profile", 0.01);

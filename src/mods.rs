@@ -328,13 +328,14 @@ pub fn fetch_pack_version(project_id: &str, version_id: &str, tmp: &Path) -> Res
 pub fn pack_file_list(info: &PackInfo) -> Vec<String> {
     let mut out: Vec<String> = info.index["files"].as_array().into_iter().flatten()
         .filter(|f| f["env"]["client"] != "unsupported").filter_map(|f| f["path"].as_str().map(String::from)).collect();
+    let over = pack_override_dirs(info);
     if let Ok(f) = std::fs::File::open(&info.pack) {
         if let Ok(mut z) = zip::ZipArchive::new(f) {
             for i in 0..z.len() {
                 let Ok(e) = z.by_index(i) else { continue };
                 let name = e.name().to_string();
                 let (head, rel) = name.split_once('/').unwrap_or((&name, ""));
-                if (head == "overrides" || head == "client-overrides") && !rel.is_empty() && !e.is_dir() { out.push(rel.to_string()); }
+                if over.iter().any(|o| o == head) && !rel.is_empty() && !e.is_dir() { out.push(rel.to_string()); }
             }
         }
     }
@@ -407,6 +408,7 @@ pub fn apply_modpack(inst: &mut Instance, info: &PackInfo, log: &mut Log) -> Res
     let wanted = |f: &Value| f["env"]["client"] != "unsupported";
     track_expected(files.iter().filter(|f| wanted(f)).count());
     let total = files.len();
+    pack_notes(info, log);
     for (n, fe) in files.iter().enumerate() {
         if !wanted(fe) { continue; }
         let rel = fe["path"].as_str().unwrap_or("");
@@ -447,11 +449,12 @@ pub fn apply_modpack(inst: &mut Instance, info: &PackInfo, log: &mut Log) -> Res
     }
     let f = std::fs::File::open(&info.pack).map_err(|e| e.to_string())?;
     let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+    let over = pack_override_dirs(info);
     for i in 0..z.len() {
         let mut e = z.by_index(i).map_err(|e| e.to_string())?;
         let name = e.name().to_string();
         let (head, rel) = name.split_once('/').unwrap_or((&name, ""));
-        if !(head == "overrides" || head == "client-overrides") || rel.is_empty() || e.is_dir() { continue; }
+        if !over.iter().any(|o| o == head) || rel.is_empty() || e.is_dir() { continue; }
         let t = safe_join(&inst.root, rel)?;
         if let Some(p) = t.parent() { std::fs::create_dir_all(p).map_err(|e| e.to_string())?; }
         let mut out = std::fs::File::create(&t).map_err(|e| e.to_string())?;
@@ -468,6 +471,143 @@ pub fn apply_modpack(inst: &mut Instance, info: &PackInfo, log: &mut Log) -> Res
     if linked["linked"].as_i64().unwrap_or(0) > 0 { log.push(format!("Matched {} of {} files with Modrinth", linked["linked"], linked["checked"])); }
     log.push(format!("Installed modpack {} {}", info.title, info.version));
     Ok(())
+}
+
+// ---------- CurseForge modpacks (exported .zip packs and downloads) ----------
+//
+// A CurseForge pack lists its files as (projectID, fileID) pairs in manifest.json. They are resolved through the CurseForge API
+// and turned into the same index a .mrpack carries, so installing one is the same job as installing a Modrinth pack.
+
+fn cf_post(path: &str, body: &Value) -> Res {
+    let key = cf_key();
+    if key.is_empty() {
+        return Err("CurseForge needs an API key. Get one from console.curseforge.com and enter it in the app.".into());
+    }
+    let req = agent(60).post(&format!("{CF_API}{path}")).set("x-api-key", &key).set("Accept", "application/json");
+    api_reply(req.send_json(body.clone()), "CurseForge", Some("CurseForge rejected the API key. Check it and try again."))
+}
+
+/// Ask for many CurseForge files or projects at once (`kind` is "files" or "mods"), in chunks the API accepts.
+fn cf_bulk(kind: &str, field: &str, ids: &[i64]) -> Res<Vec<Value>> {
+    let mut out = vec![];
+    for chunk in ids.chunks(400) {
+        let r = cf_post(&format!("/{}", if kind == "files" { "mods/files" } else { "mods" }), &json!({ field: chunk }))?;
+        out.extend(r["data"].as_array().cloned().unwrap_or_default());
+    }
+    Ok(out)
+}
+
+/// Where a CurseForge project's file goes inside an instance, by its CurseForge class.
+fn cf_class_dir(class_id: i64) -> &'static str {
+    match class_id { 12 => "resourcepacks", 6552 => "shaderpacks", 6945 => "datapacks", _ => "mods" }
+}
+
+/// Read a pack exported from CurseForge (a .zip with manifest.json and an overrides folder).
+pub fn load_cf_pack(path: &Path) -> Res<PackInfo> {
+    let bad = || "That file is not a valid CurseForge modpack (it has no manifest.json).".to_string();
+    let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut z = zip::ZipArchive::new(f).map_err(|_| bad())?;
+    let man: Value = {
+        let mut e = z.by_name("manifest.json").map_err(|_| bad())?;
+        let mut s = String::new();
+        std::io::Read::read_to_string(&mut e, &mut s).map_err(|_| bad())?;
+        serde_json::from_str(s.trim_start_matches('\u{feff}')).map_err(|_| bad())?
+    };
+    let mc = st(&man["minecraft"], "version");
+    let entries = man["files"].as_array().ok_or_else(bad)?;
+    if mc.is_empty() { return Err(bad()); }
+    // loader: "forge-47.2.0", "fabric-0.15.7", "neoforge-21.1.1", "quilt-0.26.0" (none at all means vanilla)
+    let loaders = man["minecraft"]["modLoaders"].as_array().cloned().unwrap_or_default();
+    let pick = loaders.iter().find(|l| l["primary"] == true).or_else(|| loaders.first());
+    let (loader, lv) = match pick.and_then(|l| l["id"].as_str()) {
+        None => ("vanilla".to_string(), String::new()),
+        Some(id) => {
+            let (n, v) = id.split_once('-').unwrap_or((id, ""));
+            if !is_loader(n) { return Err("Only vanilla, Fabric, Quilt, Forge and NeoForge modpacks are supported.".into()); }
+            (n.to_string(), v.to_string())
+        }
+    };
+    let pairs: Vec<(i64, i64)> = entries.iter().filter_map(|e| Some((e["projectID"].as_i64()?, e["fileID"].as_i64()?))).collect();
+    let mut file_ids: Vec<i64> = pairs.iter().map(|p| p.1).collect(); file_ids.sort(); file_ids.dedup();
+    let mut proj_ids: Vec<i64> = pairs.iter().map(|p| p.0).collect(); proj_ids.sort(); proj_ids.dedup();
+    let files: HashMap<i64, Value> = cf_bulk("files", "fileIds", &file_ids)?.into_iter().filter_map(|f| Some((f["id"].as_i64()?, f))).collect();
+    let projects: HashMap<i64, Value> = cf_bulk("mods", "modIds", &proj_ids)?.into_iter().filter_map(|p| Some((p["id"].as_i64()?, p))).collect();
+    track_expected(pairs.len());
+    let (mut list, mut blocked) = (vec![], vec![]);
+    for (pid, fid) in &pairs {
+        let proj = projects.get(pid).cloned().unwrap_or(Value::Null);
+        let name = proj["name"].as_str().map(String::from).unwrap_or_else(|| format!("CurseForge project {pid}"));
+        let page = proj["links"]["websiteUrl"].as_str().map(String::from).unwrap_or_else(|| format!("https://www.curseforge.com/projects/{pid}"));
+        let Some(file) = files.get(fid) else { blocked.push(json!({"name": name, "url": format!("{page}/files/{fid}")})); continue };
+        let url = file["downloadUrl"].as_str().filter(|u| !u.is_empty());
+        let fname = file["fileName"].as_str().filter(|n| !n.is_empty());
+        let (Some(url), Some(fname)) = (url, fname) else { blocked.push(json!({"name": name, "url": format!("{page}/files/{fid}")})); continue };
+        let (_, sha1) = cf_hash(file);
+        let dir = cf_class_dir(proj["classId"].as_i64().unwrap_or(6));
+        let mut e = json!({"path": format!("{dir}/{fname}"), "downloads": [url], "fileSize": file["fileLength"]});
+        if let Some(h) = sha1 { e["hashes"] = json!({"sha1": h}); }
+        list.push(e);
+    }
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let over = man["overrides"].as_str().filter(|o| !o.is_empty()).unwrap_or("overrides");
+    let index = json!({"name": man["name"], "versionId": man["version"], "files": list, "cf": true, "cf_overrides": over, "cf_blocked": blocked});
+    Ok(PackInfo {
+        title: man["name"].as_str().filter(|s| !s.is_empty()).map(String::from).unwrap_or(stem), mc, loader, loader_version: lv,
+        version: man["version"].as_str().unwrap_or("").to_string(), project_id: Value::Null, icon_url: Value::Null,
+        pack: path.to_path_buf(), index, version_id: String::new(),
+    })
+}
+
+/// Download a modpack from CurseForge (its newest release, or the given file) and read it.
+pub fn fetch_cf_modpack(ident: &str, tmp: &Path, mc: Option<&str>, file_id: Option<&str>) -> Res<PackInfo> {
+    let id = cf_resolve(ident, "modpack")?;
+    let meta = cf_get(&format!("/mods/{id}"), &[])?["data"].clone();
+    if meta.is_null() { return Err("That modpack wasn't found on CurseForge.".into()); }
+    let title = st(&meta, "name");
+    let page = meta["links"]["websiteUrl"].as_str().map(String::from).unwrap_or_else(|| format!("https://www.curseforge.com/minecraft/modpacks/{}", st(&meta, "slug")));
+    let file = match file_id.filter(|f| !f.is_empty()) {
+        Some(fid) => cf_get(&format!("/mods/{id}/files/{fid}"), &[])?["data"].clone(),
+        None => {
+            let mut p = vec![("pageSize", "50".to_string())];
+            if let Some(m) = mc { p.push(("gameVersion", m.to_string())); }
+            let res = cf_get(&format!("/mods/{id}/files"), &p)?;
+            let mut files: Vec<Value> = res["data"].as_array().cloned().unwrap_or_default().into_iter().filter(|f| f["isAvailable"] != false).collect();
+            files.sort_by(|a, b| st(b, "fileDate").cmp(&st(a, "fileDate")));
+            files.iter().find(|f| f["releaseType"] == 1).or_else(|| files.first()).cloned().unwrap_or(Value::Null)
+        }
+    };
+    if file.is_null() {
+        return Err(match mc { Some(m) => format!("{title} has no version for Minecraft {m}."), None => format!("{title} has no versions.") });
+    }
+    let Some(url) = file["downloadUrl"].as_str().filter(|u| !u.is_empty()) else {
+        return Err(format!("The author of {title} doesn't allow downloads from other apps. Download the pack from {page}/files/{}, then choose \"Import a modpack\" and pick the file.", file["id"]));
+    };
+    let (algo, exp) = cf_hash(&file);
+    let name = download_file(url, tmp, file["fileName"].as_str().unwrap_or("pack.zip"), algo, exp.as_deref())?;
+    let mut info = load_cf_pack(&tmp.join(name))?;
+    info.title = title;
+    info.version = file["displayName"].as_str().map(String::from).unwrap_or_else(|| st(&file, "fileName"));
+    info.icon_url = meta["logo"]["thumbnailUrl"].clone();
+    Ok(info)
+}
+
+/// A pack from either source: `source` is "modrinth" or "curseforge".
+pub fn fetch_pack(source: &str, ident: &str, tmp: &Path, mc: Option<&str>) -> Res<PackInfo> {
+    if source == "curseforge" { fetch_cf_modpack(ident, tmp, mc, None) } else { fetch_modpack(ident, tmp, mc) }
+}
+
+/// Notes a pack carries for its installer: files CurseForge won't let other apps download (the player gets the link).
+pub fn pack_notes(info: &PackInfo, log: &mut Log) {
+    for b in info.index["cf_blocked"].as_array().into_iter().flatten() {
+        log.push(format!("! {}: the author doesn't allow downloads from other apps. Download it manually: {}", st(b, "name"), st(b, "url")));
+    }
+}
+
+/// The folder names inside a pack's zip whose contents are copied over the instance.
+pub fn pack_override_dirs(info: &PackInfo) -> Vec<String> {
+    let mut v: Vec<String> = vec!["overrides".into(), "client-overrides".into()];
+    if let Some(o) = info.index["cf_overrides"].as_str().filter(|o| !o.is_empty()) { if !v.iter().any(|x| x == o) { v.push(o.to_string()); } }
+    v
 }
 
 // ---------- search ----------
@@ -747,7 +887,7 @@ pub fn cmd_remove(inst: &mut Instance, names: &[String], log: &mut Log) -> Res<(
 pub const API: &str = "https://api.modrinth.com/v2";
 pub const CF_API: &str = "https://api.curseforge.com/v1";
 pub const CF_GAME_ID: i64 = 432;
-pub const MRPACK_HOSTS: [&str; 4] = ["cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com"];
+pub const MRPACK_HOSTS: [&str; 6] = ["cdn.modrinth.com", "github.com", "raw.githubusercontent.com", "gitlab.com", "edge.forgecdn.net", "mediafilez.forgecdn.net"];
 
 static CF_KEY: Mutex<String> = Mutex::new(String::new());
 pub fn set_cf_key(k: &str) { if !k.trim().is_empty() { *CF_KEY.lock().unwrap_or_else(|e| e.into_inner()) = k.trim().to_string(); } }
@@ -818,6 +958,116 @@ fn is_internal(rel: &str) -> bool {
     let rel = rel.trim_matches('/');
     if rel == STATE_NAME { return true; }
     !rel.contains('/') && regex::Regex::new(r"(?i)^icon(-\d+)?\.(png|jpe?g|webp|gif|svg)$").unwrap().is_match(rel)
+}
+
+/// CurseForge's file fingerprint: MurmurHash2 (seed 1) over the file with tabs, line breaks and spaces left out.
+fn cf_fingerprint(bytes: &[u8]) -> u32 {
+    const M: u32 = 0x5bd1_e995;
+    let d: Vec<u8> = bytes.iter().copied().filter(|b| !matches!(b, 9 | 10 | 13 | 32)).collect();
+    let mut h: u32 = 1 ^ (d.len() as u32);
+    let mut chunks = d.chunks_exact(4);
+    for c in &mut chunks {
+        let mut k = u32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+        k = k.wrapping_mul(M); k ^= k >> 24; k = k.wrapping_mul(M);
+        h = h.wrapping_mul(M) ^ k;
+    }
+    let t = chunks.remainder();
+    if !t.is_empty() {
+        if t.len() >= 3 { h ^= (t[2] as u32) << 16; }
+        if t.len() >= 2 { h ^= (t[1] as u32) << 8; }
+        h ^= t[0] as u32;
+        h = h.wrapping_mul(M);
+    }
+    h ^= h >> 13; h = h.wrapping_mul(M); h ^= h >> 15;
+    h
+}
+
+/// Which CurseForge file each fingerprint belongs to: fingerprint -> (projectID, fileID).
+fn cf_match(prints: &[u32]) -> Result<HashMap<u32, (i64, i64)>, String> {
+    let mut out = HashMap::new();
+    for chunk in prints.chunks(500) {
+        let r = cf_post(&format!("/fingerprints/{CF_GAME_ID}"), &json!({ "fingerprints": chunk }))?;
+        for m in r["data"]["exactMatches"].as_array().into_iter().flatten() {
+            if let (Some(fp), Some(pid), Some(fid)) = (m["file"]["fileFingerprint"].as_u64(), m["id"].as_i64(), m["file"]["id"].as_i64()) {
+                out.insert(fp as u32, (pid, fid));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Export an instance as a CurseForge modpack (.zip): mods CurseForge knows are listed in manifest.json, everything else
+/// ticked is packed into overrides/. Without a CurseForge key (or if it can't be reached) everything is packed.
+pub fn build_cf_pack(inst: &Instance, dest: &Path, name: &str, version: &str, description: &str, include: &[String]) -> Result<Value, String> {
+    let (name, version) = (name.trim(), version.trim());
+    if name.is_empty() { return Err("Give the modpack a name.".into()); }
+    if version.is_empty() { return Err("Give the modpack a version number.".into()); }
+    let cfg = inst.config();
+    let mc = cfg["mc"].as_str().unwrap_or("").to_string();
+    let loaders: Vec<Value> = match loader_dependency(inst)?.into_iter().next() {
+        None => vec![],
+        Some((k, v)) => {
+            let prefix = match k.as_str() { "fabric-loader" => "fabric", "quilt-loader" => "quilt", other => other };
+            vec![json!({"id": format!("{prefix}-{}", v.as_str().unwrap_or("")), "primary": true})]
+        }
+    };
+    let paths = walk(&inst.root, include);
+    if paths.is_empty() { return Err("Nothing is selected to export.".into()); }
+
+    let mut prints: HashMap<String, u32> = HashMap::new();
+    for rel in &paths {
+        let top = rel.split('/').next().unwrap_or("");
+        let lower = rel.to_lowercase();
+        if HOSTED_DIRS.contains(&top) && rel.matches('/').count() == 1 && (lower.ends_with(".jar") || lower.ends_with(".zip")) {
+            if let Ok(b) = std::fs::read(inst.root.join(rel)) { prints.insert(rel.clone(), cf_fingerprint(&b)); }
+        }
+    }
+    let (mut known, mut warning) = (HashMap::new(), String::new());
+    if !prints.is_empty() {
+        if cf_key().is_empty() {
+            warning = "No CurseForge API key is set, so every file was packed into the modpack itself.".into();
+        } else {
+            let all: Vec<u32> = prints.values().copied().collect();
+            match cf_match(&all) {
+                Ok(k) => known = k,
+                Err(e) => warning = format!("Couldn't reach CurseForge ({e}), so every file was packed into the modpack itself."),
+            }
+        }
+    }
+
+    let (mut files, mut embedded) = (vec![], vec![]);
+    for rel in &paths {
+        match prints.get(rel).and_then(|fp| known.get(fp)) {
+            Some((pid, fid)) => files.push(json!({"projectID": pid, "fileID": fid, "required": true})),
+            None => embedded.push(rel.clone()),
+        }
+    }
+    let mut manifest = json!({"minecraft": {"version": mc, "modLoaders": loaders}, "manifestType": "minecraftModpack", "manifestVersion": 1,
+        "name": name, "version": version, "author": "", "files": files, "overrides": "overrides"});
+    let desc = description.trim();
+    if !desc.is_empty() { manifest["description"] = json!(desc.chars().take(1000).collect::<String>()); }
+
+    if let Some(parent) = dest.parent() { std::fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+    let tmp = dest.with_file_name(format!("{}.part", dest.file_name().unwrap_or_default().to_string_lossy()));
+    let write = || -> Result<(), String> {
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&tmp).map_err(|e| e.to_string())?);
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        z.start_file("manifest.json", opts).map_err(|e| e.to_string())?;
+        z.write_all(serde_json::to_string_pretty(&manifest).unwrap().as_bytes()).map_err(|e| e.to_string())?;
+        for rel in &embedded {
+            z.start_file(format!("overrides/{rel}"), opts).map_err(|e| e.to_string())?;
+            let mut f = std::fs::File::open(inst.root.join(rel)).map_err(|e| e.to_string())?;
+            std::io::copy(&mut f, &mut z).map_err(|e| e.to_string())?;
+        }
+        z.finish().map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
+    };
+    if let Err(e) = write() {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("Couldn't write {}: {e}", dest.display()));
+    }
+    Ok(json!({"path": dest.to_string_lossy(), "hosted": files.len(), "embedded": embedded.len(), "format": "curseforge",
+              "size": std::fs::metadata(dest).map(|m| m.len()).unwrap_or(0), "warning": warning}))
 }
 
 fn loader_dependency(inst: &Instance) -> Result<Map<String, Value>, String> {
@@ -974,6 +1224,6 @@ pub fn build_mrpack(inst: &Instance, dest: &Path, name: &str, version: &str, des
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("Couldn't write {}: {e}", dest.display()));
     }
-    Ok(json!({"path": dest.to_string_lossy(), "hosted": files.len(), "embedded": embedded.len(),
+    Ok(json!({"path": dest.to_string_lossy(), "hosted": files.len(), "embedded": embedded.len(), "format": "modrinth",
               "size": std::fs::metadata(dest).map(|m| m.len()).unwrap_or(0), "warning": warning}))
 }

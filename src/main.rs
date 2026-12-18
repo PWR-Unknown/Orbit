@@ -19,6 +19,7 @@ mod mods;
 mod optimization;
 mod safety;
 mod servers;
+mod skins;
 mod store;
 mod syncing;
 mod util;
@@ -87,14 +88,14 @@ fn handle(mut req: tiny_http::Request, token: &str) {
 
     let sent = req.headers().iter().find(|h| h.field.equiv("X-Token")).map(|h| h.value.as_str().to_string());
     let image = method == "GET" && (path.starts_with("/api/screenshots/") || path.starts_with("/api/worlds/")
-        || path.ends_with("/icon") || path.ends_with("/content-icon"));   // <img> can't send headers
+        || path == "/api/skins/img" || path.ends_with("/icon") || path.ends_with("/content-icon"));   // <img> can't send headers
     if sent.as_deref() != Some(token) && !(image && q.get("t").map(|t| t.as_str()) == Some(token)) {
         return err(req, 403, "forbidden");
     }
 
     let mut raw = Vec::new();
     if req.as_reader().take(512 * 1024 * 1024).read_to_end(&mut raw).is_err() { return err(req, 400, "bad body"); }
-    let is_raw = path == "/api/modpack/upload" || (method == "POST" && path.ends_with("/icon"))
+    let is_raw = path == "/api/modpack/upload" || path == "/api/skins/upload" || (method == "POST" && path.ends_with("/icon"))
         || (method == "POST" && path.ends_with("/content/upload"));
     let body = if is_raw || raw.is_empty() { serde_json::json!({}) } else {
         match serde_json::from_slice(&raw) { Ok(v) => v, Err(_) => return err(req, 400, "bad JSON") }
