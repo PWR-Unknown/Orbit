@@ -34,6 +34,23 @@ fn with_run<R>(f: impl FnOnce(&mut HashMap<String, Value>) -> R) -> R {
 }
 fn update(iid: &str, f: impl FnOnce(&mut Value)) { with_run(|m| if let Some(v) = m.get_mut(iid) { f(v); }); }
 
+/// Marks a run with where it was started from ("desktop" = a desktop shortcut), so the page can show its launch popup.
+pub fn tag_source(key: &str, src: &str) { update(key, |s| { s["src"] = json!(src); }); }
+
+fn times_path() -> PathBuf { store::data_home().join("launch-times.json") }
+/// How long this instance usually takes from pressing Play to the game being up (seconds); the launch popup's bar is paced by it.
+pub fn typical_secs(iid: &str) -> f64 {
+    std::fs::read_to_string(times_path()).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v[iid].as_f64()).unwrap_or(12.0).clamp(4.0, 120.0)
+}
+fn record_secs(iid: &str, secs: f64) {
+    let mut v = std::fs::read_to_string(times_path()).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(|v| v.is_object()).unwrap_or_else(|| json!({}));
+    let prev = v[iid].as_f64();
+    let avg = match prev { Some(p) => (p + secs) / 2.0, None => secs };
+    v[iid] = json!(avg.clamp(4.0, 120.0));
+    let _ = std::fs::write(times_path(), v.to_string());
+}
+
 pub fn status(iid: &str) -> Value { with_run(|m| m.get(iid).cloned()).unwrap_or_else(|| json!({"status": "idle"})) }
 pub fn running() -> Value {
     with_run(|m| Value::Object(m.iter().filter(|(_, s)| matches!(s["status"].as_str(), Some("installing") | Some("running"))).map(|(k, v)| (k.clone(), v.clone())).collect()))
@@ -495,7 +512,7 @@ pub fn start(inst_root: &Path, iid: &str, name: &str, mut settings: Map<String, 
         }
     }
     let (label, akey) = account_of(&settings);
-    let mut st = json!({"status": "installing", "message": "Starting...", "progress": 0.0, "name": name, "error": "", "started": store::now(), "iid": iid, "account": label, "acct": akey});
+    let mut st = json!({"status": "installing", "message": "Starting...", "progress": 0.0, "name": name, "error": "", "started": store::now(), "iid": iid, "account": label, "acct": akey, "expect": typical_secs(iid)});
     let key = with_run(|m| {
         let key = if !m.get(iid).map(is_active).unwrap_or(false) { iid.to_string() }
             else if extra {
@@ -636,6 +653,7 @@ fn run(iid: &str, real_iid: &str, inst_root: &Path, settings: &Map<String, Value
     let child = c.spawn().map_err(|e| format!("Couldn't start Java: {e}"))?;
     let pid = child.id();
     PROCS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(iid.to_string(), child);
+    if let Some(t) = with_run(|m| m.get(iid).and_then(|s| s["started"].as_f64())) { record_secs(real_iid, store::now() - t); }
     update(iid, |s| { s["status"] = json!("running"); s["message"] = json!("Running"); s["progress"] = json!(1.0); s["pid"] = json!(pid); s["log"] = json!(log_path.to_string_lossy()); });
     let (acct_name, _) = account_of(settings);
     let started = store::now();

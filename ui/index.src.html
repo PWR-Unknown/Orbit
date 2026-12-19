@@ -181,6 +181,13 @@ input:focus,.dd-btn:focus,.dd.open .dd-btn,select.sel:focus{border-color:var(--g
 .chip.mr{color:var(--accent)}.chip.cf{color:var(--orange)}
 .row{display:flex;gap:16px;align-items:flex-start}.row.c{align-items:center}.grow{flex:1;min-width:0}.gap{display:flex;gap:11px;flex-wrap:wrap;align-items:center}
 .empty{text-align:center;padding:69px 0;color:var(--mut)}
+.lpop{position:fixed;right:23px;bottom:23px;z-index:60;display:flex;align-items:center;gap:16px;width:min(380px,calc(100vw - 46px));padding:16px 20px;background:var(--card2);border:1px solid var(--line);border-radius:16px;box-shadow:0 9px 27px var(--shadow);color:var(--head);animation:lpin .25s ease-out;transition:opacity .4s}
+.lpop.done{opacity:0;transition-delay:1.2s}
+.lpl{flex:none;width:40px;height:40px;color:var(--head);animation:lpspin 1.6s linear infinite}
+html[data-anim=off] .lpl,.lpop.done .lpl{animation:none}
+.lpb{flex:1;min-width:0}.lpt{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:10px}
+.lpbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.lpbar i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width .25s linear}
+@keyframes lpspin{to{transform:rotate(1turn)}}@keyframes lpin{from{opacity:0;transform:translateY(10px)}}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
 .toast{position:fixed;bottom:23px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--head);padding:11px 21px;border-radius:16px;z-index:50;max-width:80vw;box-shadow:0 9px 27px var(--shadow)}
 /* home / library */
@@ -1485,7 +1492,7 @@ function askName(add){return new Promise(res=>{
   $("#uo").onclick=ok;$("#un").onkeydown=e=>{if(e.key==="Enter")ok()}})}
 async function play(id,opts={}){
   if(!opts.extra&&!S.settings.username&&!await askName())return;
-  try{const r=await api(`/instances/${id}/play`,"POST",opts);S.run[r.run||id]=r;updateRunUI();pollRun()}catch(e){toast(e.message,9000)}
+  try{const r=await api(`/instances/${id}/play`,"POST",opts);S.run[r.run||id]=r;updateRunUI();launchPopStart(r);pollRun()}catch(e){toast(e.message,9000)}
 }
 async function stopGame(id,run){try{await api(`/instances/${id}/stop`,"POST",run?{run}:{})}catch(e){toast(e.message)}pollRun()}
 function updateRunUI(){pillUpdate();try{const n=Object.entries(S.run).filter(([,x])=>["installing","running"].includes(x.status)).map(([id])=>(S.instances.find(i=>i.id===id)||{}).name).filter(Boolean);document.title=n.length?`Orbit - ${n.length>1?n.length+" running":"Playing "+n[0]}`:"Orbit"}catch(e){}document.querySelectorAll("[data-pw]").forEach(w=>bindPlay(w.parentElement))}
@@ -1499,12 +1506,35 @@ function pollRun(){
       const s=await api(`/instances/${extra?x.iid:id}/status${extra?"?run="+encodeURIComponent(id):""}`);S.run[id]=s;finished=true;if(s.status==="error")toast(s.error,14000);
       if(extra)delete S.run[id]}}
     for(const id in r)S.run[id]=r[id];
-    updateRunUI();
+    updateRunUI();launchPop(r);
     if(S.page==="inst"&&S.itab==="logs"&&S.inst&&r[S.inst])loadLog();
     if(finished&&["home","lib","inst"].includes(S.page)){await load(S.page,S.inst)}
-    if(!Object.keys(r).length){clearInterval(pollT);pollT=null}
+    /* keeps polling when idle (slowly): a launch from a desktop shortcut starts a run this page didn't ask for */
+    const ms=Object.keys(r).length||LP?1000:2000;if(ms!==pollMs){pollMs=ms;clearInterval(pollT);pollT=setInterval(tick,pollMs)}
   }catch(e){}};
-  pollT=setInterval(tick,1000);tick();
+  pollT=setInterval(tick,pollMs);tick();
+}
+let pollMs=1000,LP=null;
+/* ---------- launch bar (instance started from inside Orbit): the bar is an estimate, paced by how long this instance usually takes ---------- */
+function lpEnd(){if(!LP)return;clearInterval(LP.t);LP.el.remove();LP=null}
+function launchPopStart(r){
+  if(LP||!r||r.src==="desktop"||r.status!=="installing")return;     /* desktop-shortcut launches have their own window */
+  const el=document.createElement("div");el.className="lpop";
+  el.innerHTML=`<svg class="lpl" viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M24 3 42.2 13.5v21L24 45 5.8 34.5v-21Zm0 9.5-9.9 5.7v11.6l9.9 5.7 9.9-5.7V18.2Z"/></svg><div class="lpb"><div class="lpt"></div><div class="lpbar"><i></i></div></div>`;
+  el.querySelector(".lpt").textContent=`"${r.name||"Instance"}" is loading`;
+  document.body.append(el);
+  LP={key:r.run||r.iid,el,exp:r.expect||12,t0:Date.now(),p:0,bar:el.querySelector(".lpbar i"),
+    t:setInterval(()=>{if(!LP)return;
+      const s=(Date.now()-LP.t0)/1000,est=.94*(1-Math.exp(-3*s/LP.exp)),real=((S.run[LP.key]||{}).progress||0)*.94;
+      LP.p=Math.max(LP.p,est,real);LP.bar.style.width=(LP.p*100).toFixed(1)+"%"},200)}}
+function launchPop(r){
+  if(!LP)return;
+  const x=r[LP.key];
+  if(x&&x.status==="installing")return;
+  if(x&&x.status==="running"){      /* it's up: fill the bar, then fade out */
+    const el=LP.el;LP.bar.style.width="100%";el.querySelector(".lpt").textContent=`"${x.name||"Instance"}" has launched`;el.classList.add("done");
+    clearInterval(LP.t);LP=null;setTimeout(()=>el.remove(),1800);return}
+  lpEnd();      /* failed or closed: the error toast (if any) says why */
 }
 const closePops=()=>document.querySelectorAll(".pop").forEach(p=>p.remove());
 const placePop=(p,x,y)=>{p.style.top=Math.max(8,Math.min(y,innerHeight-p.offsetHeight-8))+"px";p.style.left=Math.max(8,Math.min(x,innerWidth-p.offsetWidth-8))+"px"};

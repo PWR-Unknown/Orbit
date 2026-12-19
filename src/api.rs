@@ -1079,7 +1079,13 @@ fn instance_action(r: &Req, iid: &str, act: &str) -> Result<Out, String> {
                 else if !s(b, "server").is_empty() { Some(("multiplayer".to_string(), s(b, "server").to_string())) } else { None };
             let name = inst.state["name"].as_str().unwrap_or(iid).to_string();
             let account = if !s(b, "account_name").is_empty() { Some(("offline".to_string(), valid_name(s(b, "account_name"))?)) } else { None };
-            json_out(launcher::start(&inst.root, iid, &name, store::settings(), store::meta_dir(), quick, account, b["extra"] == true))
+            let st = launcher::start(&inst.root, iid, &name, store::settings(), store::meta_dir(), quick, account, b["extra"] == true)?;
+            if s(b, "from") == "desktop" {      // `orbit --launch` (a desktop shortcut): the page shows the launch popup for it
+                let key = st["run"].as_str().unwrap_or(iid).to_string();
+                launcher::tag_source(&key, "desktop");
+                crate::show_launch_popup(&key);
+            }
+            json_out(Ok(launcher::status(st["run"].as_str().unwrap_or(iid))))
         }
         (_, "worlds") => Ok(Out::Json(json!({"worlds": gamedata::list_worlds(&inst.root)}))),
         (_, "servers") => { let sv = gamedata::list_servers(&inst.root); Ok(Out::Json(json!({"servers": if q.contains_key("ping") && q["ping"] != "0" { gamedata::ping_all(sv) } else { sv }}))) }
@@ -1425,7 +1431,11 @@ fn share_import(task: &Option<String>, code: &str, name: &str) -> Res {
 pub fn launch_instance(id: &str) -> Res {
     let inst = store::load_inst(id)?;
     let name = inst.state["name"].as_str().unwrap_or(id).to_string();
-    launcher::start(&inst.root, id, &name, store::settings(), store::meta_dir(), None, None, false)
+    let st = launcher::start(&inst.root, id, &name, store::settings(), store::meta_dir(), None, None, false)?;
+    let key = st["run"].as_str().unwrap_or(id).to_string();
+    launcher::tag_source(&key, "desktop");
+    crate::show_launch_popup(&key);
+    Ok(st)
 }
 
 static STAGED_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

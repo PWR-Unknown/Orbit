@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orbit</title><style id="pop">
+html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;display:block!important;user-select:none;cursor:default;scrollbar-width:none!important;background:var(--card2,#16181c)!important;color:var(--head,#ecf9fb)!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important}
+#w{box-sizing:border-box!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:18px!important;width:100%!important;height:100%!important;padding:0 24px!important;overflow:hidden!important;border:1px solid rgba(128,128,128,.35);font:600 15px/1.3 Inter,"Segoe UI",system-ui,sans-serif}
+#w svg{flex:none!important;width:52px!important;height:52px!important;margin:0!important;color:var(--head,#ecf9fb);animation:r 1.6s linear infinite}
+body.still #w svg,body.done #w svg{animation:none}
+@keyframes r{to{transform:rotate(1turn)}}
+#w main{flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important}
+#t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 12px!important}
+#bar{height:5px;border-radius:3px;background:var(--line,#4a4f57);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--green,#1bd96a);border-radius:3px;transition:width .25s linear}
+</style></head><body>
+<div id="w"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M24 3 42.2 13.5v21L24 45 5.8 34.5v-21Zm0 9.5-9.9 5.7v11.6l9.9 5.7 9.9-5.7V18.2Z"/></svg>
+<main><div id="t">Loading</div><div id="bar"><i></i></div></main></div>
+<script>
+const T="__TOKEN__",RUN="__RUN__",$=s=>document.querySelector(s);
+const get=p=>fetch(p,{headers:{"X-Token":T}}).then(r=>r.json());
+const quit=()=>{try{window.ipc.postMessage("close")}catch(e){}};
+let t0=Date.now(),exp=12,p=0,name="",fin=false,miss=0;
+/* look: borrow Orbit's own stylesheet and theme, so the card and the bar's accent colour match the app exactly */
+(async()=>{try{
+  const [s,page]=await Promise.all([get("/api/settings"),fetch("/").then(r=>r.text())]);
+  const css=(page.match(/<style>([\s\S]*?)<\/style>/)||[])[1];
+  if(css){const e=document.createElement("style");e.textContent=css;document.head.append(e);document.head.append($("#pop"))}   /* ours stays last */
+  const R=document.documentElement,hex=v=>/^#[0-9a-f]{6}$/i.test(v||"");
+  let th=s.theme||"oled";if(th==="dark")th="oled";if(th==="system")th=matchMedia("(prefers-color-scheme: light)").matches?"light":"oled";
+  const cu=(s.ui_flags||{}).custom||{};
+  if(th==="custom"){const bg=hex(cu.bg)?cu.bg:"#000000",card=hex(cu.card)?cu.card:"#16181c",l=([1,3,5].map(i=>parseInt(card.substr(i,2),16)).reduce((a,b)=>a+b,0)/3)>140;
+    R.dataset.theme=l?"custom-light":"custom-dark";R.style.setProperty("--card2",card);R.style.setProperty("--head",l?"#16181c":"#ecf9fb");R.style.setProperty("--line",l?"#c9ced6":"#4a4f57");
+    if(hex(cu.accent))R.style.setProperty("--green",cu.accent)}
+  else R.dataset.theme=th;
+  if(hex(s.accent))R.style.setProperty("--green",s.accent);      /* the colour the user picked, as picked */
+  if(s.animations===false)document.body.classList.add("still");
+}catch(e){}})();
+const setP=v=>{p=Math.max(p,v);$("#bar i").style.width=(p*100).toFixed(1)+"%"};
+/* the bar is an estimate: it fills at the pace this instance usually takes (learned from earlier launches), slows towards ~90% and waits for the game */
+setInterval(()=>{if(!fin)setP(.94*(1-Math.exp(-3*((Date.now()-t0)/1000)/exp)))},200);
+async function tick(){
+  if(fin)return;
+  try{
+    const r=(await get("/api/launch-status")).running,x=r[RUN];
+    if(x&&x.status==="installing"){miss=0;name=x.name||name;exp=x.expect||exp;$("#t").textContent='"'+(name||"Instance")+'" is loading';setP((x.progress||0)*.94)}
+    else if(x&&x.status==="running"){fin=true;$("#t").textContent='"'+(x.name||name||"Instance")+'" has launched';document.body.classList.add("done");setP(1);setTimeout(quit,1600)}
+    else if(++miss>=2)quit();     /* it failed or was closed: the main window shows any error */
+  }catch(e){if(++miss>=5)quit()}
+}
+setInterval(tick,500);tick();setTimeout(quit,10*60*1000);
+</script></body></html>

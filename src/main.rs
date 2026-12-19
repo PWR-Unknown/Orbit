@@ -38,6 +38,7 @@ use tao::window::WindowBuilder;
 #[cfg(feature = "gui")]
 use wry::WebViewBuilder;
 
+static POPUP_HTML: &str = include_str!("../ui/popup.html");
 static INDEX_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/index.html.gz"));
 
 /// The UI page, inflated once from the gzipped copy build.rs embeds.
@@ -81,6 +82,10 @@ fn handle(mut req: tiny_http::Request, token: &str) {
     let method = req.method().as_str().to_string();
     let q = query(qs);
 
+    if method == "GET" && path == "/launch-popup" {      // the little window shown for desktop-shortcut launches
+        let html = POPUP_HTML.replace("__TOKEN__", token).replace("__RUN__", &q.get("run").map(|r| r.chars().filter(|c| c.is_ascii_alphanumeric() || "-_@".contains(*c)).collect::<String>()).unwrap_or_default());
+        return respond(req, 200, html.into_bytes(), "text/html; charset=utf-8");
+    }
     if method == "GET" && path == "/" {
         let html = index_html().replace("__TOKEN__", token).replace("__LAUNCH__", LAUNCH.get().map(|s| s.as_str()).unwrap_or(""));
         return respond(req, 200, html.into_bytes(), "text/html; charset=utf-8");
@@ -160,7 +165,7 @@ fn hand_off_launch(id: &str) -> Result<bool, String> {
     let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(5)).build();
     let base = format!("http://127.0.0.1:{port}");
     if agent.get(&format!("{base}/api/ping")).set("X-Token", tok).call().is_err() { return Ok(false); }     // stale file: Orbit isn't there any more
-    match agent.post(&format!("{base}/api/instances/{id}/play")).set("X-Token", tok).send_json(serde_json::json!({})) {
+    match agent.post(&format!("{base}/api/instances/{id}/play")).set("X-Token", tok).send_json(serde_json::json!({"from": "desktop"})) {
         Ok(_) => Ok(true),
         Err(ureq::Error::Status(_, r)) => {
             let msg = r.into_json::<serde_json::Value>().ok().and_then(|j| j["error"].as_str().map(String::from)).unwrap_or_default();
@@ -218,7 +223,19 @@ fn panic_text(p: &(dyn std::any::Any + Send)) -> String {
     p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_else(|| "unknown error".into())
 }
 
+/// Windows groups a taskbar button by app id, and a window started from a shortcut otherwise takes that shortcut's icon
+/// (an instance's shortcut carries the instance's icon). An id of our own keeps Orbit's own icon on its window.
+#[cfg(windows)]
+fn set_app_id() {
+    #[link(name = "shell32")]
+    extern "system" { fn SetCurrentProcessExplicitAppUserModelID(id: *const u16) -> i32; }
+    let id: Vec<u16> = "Orbit.Launcher".encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()); }
+}
+
 fn main() {
+    #[cfg(windows)]
+    set_app_id();
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(|a| a == "--version" || a == "-V").unwrap_or(false) {      // read by orbit-updater
         println!("orbit {}", env!("CARGO_PKG_VERSION"));
@@ -317,7 +334,45 @@ const WINDOW_API: &str = r#"(function(){
 
 #[cfg(feature = "gui")]
 #[derive(Debug)]
-enum Ui { Call(String) }
+enum Ui { Call(String), Popup(String), PopupClose }
+
+/// The event loop's handle (so any thread can ask for the launch popup), plus a request made before the loop existed.
+#[cfg(feature = "gui")]
+static POPUP: std::sync::Mutex<(Option<tao::event_loop::EventLoopProxy<Ui>>, Option<String>)> = std::sync::Mutex::new((None, None));
+
+/// A launch from a desktop shortcut: show the small "<name> is loading" window for run `run`, apart from the main window.
+pub fn show_launch_popup(run: &str) {
+    #[cfg(feature = "gui")]
+    {
+        let mut g = POPUP.lock().unwrap_or_else(|e| e.into_inner());
+        match &g.0 { Some(p) => { let _ = p.send_event(Ui::Popup(run.to_string())); } None => g.1 = Some(run.to_string()) }
+    }
+    #[cfg(not(feature = "gui"))]
+    let _ = run;
+}
+
+/// The popup: a small borderless always-on-top window, centred, with no taskbar entry; it closes itself (page -> IPC).
+#[cfg(feature = "gui")]
+fn make_popup(target: &tao::event_loop::EventLoopWindowTarget<Ui>, base: &str, run: &str, proxy: tao::event_loop::EventLoopProxy<Ui>) -> Option<(tao::window::Window, wry::WebView)> {
+    let (w, h) = (400.0, 108.0);
+    let mut wb = WindowBuilder::new().with_title("Orbit").with_decorations(false).with_resizable(false).with_always_on_top(true)
+        .with_focused(false).with_inner_size(LogicalSize::new(w, h));
+    #[cfg(windows)]
+    { use tao::platform::windows::WindowBuilderExtWindows; wb = wb.with_skip_taskbar(true); }
+    if let Some(m) = target.primary_monitor() {
+        let (sf, s, p) = (m.scale_factor(), m.size(), m.position());
+        wb = wb.with_position(tao::dpi::PhysicalPosition::new(p.x as f64 + (s.width as f64 - w * sf) / 2.0, p.y as f64 + (s.height as f64 - h * sf) / 2.0));
+    }
+    let window = wb.build(target).ok()?;
+    let url = format!("{base}launch-popup?run={}", percent_encoding::utf8_percent_encode(run, percent_encoding::NON_ALPHANUMERIC));
+    let builder = WebViewBuilder::new().with_url(url).with_background_color((22, 24, 28, 255))
+        .with_ipc_handler(move |_| { let _ = proxy.send_event(Ui::PopupClose); });
+    #[cfg(not(target_os = "linux"))]
+    let webview = builder.build(&window).ok()?;
+    #[cfg(target_os = "linux")]
+    let webview = { use tao::platform::unix::WindowExtUnix; use wry::WebViewBuilderExtUnix; builder.build_gtk(window.default_vbox()?).ok()? };
+    Some((window, webview))
+}
 
 /// The window was asked to close. Nothing running: close. Otherwise the page shows the warning (`window.__orbitClose`)
 /// and later calls /api/app/quit; if the page can't answer, shut down straight away.
@@ -347,6 +402,13 @@ fn webview_failed(e: &str) -> String {
 fn run_window(url: String) -> Result<(), String> {
     let event_loop = EventLoopBuilder::<Ui>::with_user_event().build();
     let proxy = event_loop.create_proxy();
+    let popup_proxy = proxy.clone();
+    let base = url.clone();
+    {   // from here on the launch popup can be asked for from any thread (one asked for earlier is sent now)
+        let mut g = POPUP.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(run) = g.1.take() { let _ = proxy.send_event(Ui::Popup(run)); }
+        g.0 = Some(proxy.clone());
+    }
 
     let title = LAUNCH.get().and_then(|id| store::load_inst(id).ok()).and_then(|i| i.state["name"].as_str().map(|n| format!("Orbit - {n}"))).unwrap_or_else(|| "Orbit".to_string());
     let wb = WindowBuilder::new()
@@ -372,9 +434,15 @@ fn run_window(url: String) -> Result<(), String> {
         builder.build_gtk(vbox).map_err(|e| webview_failed(&e.to_string()))?
     };
 
-    event_loop.run(move |event, _, flow| {
+    // Started by a desktop shortcut: Orbit opens minimised, the popup is the only thing in the way.
+    if LAUNCH.get().is_some() { window.set_minimized(true); }
+    let mut _popup: Option<(tao::window::Window, wry::WebView)> = None;   // kept only so the popup stays open until it is replaced or closed
+
+    event_loop.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
         match event {
+            Event::UserEvent(Ui::Popup(run)) => { _popup = make_popup(target, &base, &run, popup_proxy.clone()); }
+            Event::UserEvent(Ui::PopupClose) => { _popup = None; }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => request_close(&webview, flow),
             Event::LoopDestroyed => { clear_session(); api::run_staged_update(); }
             Event::UserEvent(Ui::Call(msg)) => {
