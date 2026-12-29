@@ -193,10 +193,8 @@ pub fn write_properties(root: &Path, updates: &Map<String, Value>) -> Res<()> {
         let t = l.trim();
         let mut line = l.to_string();
         if !t.is_empty() && !t.starts_with('#') && t.contains('=') {
-            if let Some((k, _)) = t.split_once('=') {
-                let k = k.trim();
-                if let Some(v) = updates.get(k) { seen.insert(k.to_string()); line = format!("{k}={}", val(v)); }
-            }
+            let k = t.split_once('=').unwrap().0.trim();
+            if let Some(v) = updates.get(k) { seen.insert(k.to_string()); line = format!("{k}={}", val(v)); }
         }
         lines.push(line);
     }
@@ -309,64 +307,6 @@ impl Run {
 
 static RUNS: Mutex<Option<HashMap<String, Arc<Run>>>> = Mutex::new(None);
 fn run_of(name: &str) -> Option<Arc<Run>> { RUNS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|m| m.get(name).cloned()) }
-
-/// Latest crash diagnosis per server, newest event wins. The app polls this and can take the user to the console
-/// when something new shows up. Keyed by server name.
-static CRASHES: Mutex<Option<HashMap<String, Value>>> = Mutex::new(None);
-fn note_crash(name: &str, ev: &Value) {
-    let mut g = CRASHES.lock().unwrap_or_else(|e| e.into_inner());
-    g.get_or_insert_with(HashMap::new).insert(name.to_string(), ev.clone());
-}
-pub fn crash_events(since: f64) -> Value {
-    let g = CRASHES.lock().unwrap_or_else(|e| e.into_inner());
-    let mut v: Vec<Value> = g.iter().flat_map(|m| m.values())
-        .filter(|e| e["at"].as_f64().unwrap_or(0.0) > since).cloned().collect();
-    v.sort_by(|a, b| a["at"].as_f64().unwrap_or(0.0).partial_cmp(&b["at"].as_f64().unwrap_or(0.0)).unwrap_or(std::cmp::Ordering::Equal));
-    json!({"events": v})
-}
-
-/// At most two automatic re-tries per server per ten minutes: a server that crashes straight after coming back
-/// would otherwise restart-loop and hide the real problem.
-static CRASH_RETRIES: Mutex<Option<HashMap<String, Vec<f64>>>> = Mutex::new(None);
-fn crash_retry_ok(name: &str) -> bool {
-    let mut g = CRASH_RETRIES.lock().unwrap_or_else(|e| e.into_inner());
-    let now = store::now();
-    let v = g.get_or_insert_with(HashMap::new).entry(name.to_string()).or_default();
-    v.retain(|t| now - t < 600.0);
-    if v.len() >= 2 { return false; }
-    v.push(now);
-    true
-}
-
-/// The server died on its own (not stopped by Orbit, and not a clean exit): work out what happened from the logs
-/// and the mods / plugins scan, say it in the console, and remember it so the app can point the user at it.
-/// Only failures that mean "ran out of headroom" (out of memory, the system OOM killer, a watchdog timeout) get
-/// another automatic attempt; anything that points at a mod, plugin, world, port or Java needs a person first,
-/// so those stay stopped.
-fn after_crash(run: Arc<Run>, root: PathBuf, name: String, code: Option<i32>) {
-    run.add("[Orbit] The server stopped unexpectedly. Checking the logs and files to work out why...");
-    let report = diagnose_root(&root, &name).unwrap_or_else(|e| json!({"status": "error", "summary": e, "primary": Value::Null, "findings": []}));
-    let summary = report["summary"].as_str().unwrap_or("The diagnosis didn't match a known cause.").to_string();
-    let cause = report["primary"]["id"].as_str().unwrap_or("").to_string();
-    run.add(format!("[Orbit] Diagnosis: {summary}"));
-    if let Some(fix) = report["primary"]["fixes"].as_array().and_then(|a| a.first()).and_then(|f| f.as_str()) {
-        run.add(format!("[Orbit] Next step: {fix}"));
-    }
-    let overloaded = matches!(cause.as_str(), "out-of-memory" | "system-out-of-memory" | "watchdog") || (cause == "exit-code" && code == Some(137));
-    let retry = overloaded && crash_retry_ok(&name);
-    if overloaded && !retry { run.add("[Orbit] It crashed again right after the last automatic restart, so it stays stopped this time."); }
-    note_crash(&name, &json!({"name": name, "at": store::now(), "code": code, "restart": retry, "status": report["status"], "summary": summary, "primary": report["primary"].clone()}));
-    if retry {
-        run.add("[Orbit] This looks like the server ran out of headroom rather than something being broken, so bringing it back up.");
-        std::thread::sleep(Duration::from_secs(5));
-        match start_when_free(&name) {
-            Ok(_) => run.add("[Orbit] Starting the server again."),
-            Err(e) => run.add(format!("[Orbit] Couldn't restart automatically: {e}")),
-        }
-    } else {
-        run.add("[Orbit] This one needs a fix first, so the server stays stopped. The Console tab has the full diagnosis.");
-    }
-}
 
 pub fn status(name: &str, root: &Path) -> Value {
     if let Some(run) = run_of(name).filter(|r| r.alive.load(Relaxed)) {
@@ -492,9 +432,9 @@ fn start_command(root: &Path, cfg: &Value) -> Res<(Vec<String>, PathBuf)> {
     let ram = cfg.get("ram").and_then(num).filter(|r| *r != 0).or_else(|| ram_from_files(root)).unwrap_or_else(default_ram);
     let java = get_java(&{ let m = s(cfg, "mc"); if m.is_empty() { guess_mc(root, cfg) } else { m.into() } }, s(cfg, "java"))?;
     let extra = launcher::shlex_split(s(cfg, "jvm"));
-    if let Some(fargs) = forge_args(root).filter(|_| egg == "forge" || egg == "neoforge") {
+    if (egg == "forge" || egg == "neoforge") && forge_args(root).is_some() {
         write_jvm_args(root, ram, &extra)?;
-        return Ok((vec![java, "@user_jvm_args.txt".into(), format!("@{fargs}"), "nogui".into()], root.to_path_buf()));
+        return Ok((vec![java, "@user_jvm_args.txt".into(), format!("@{}", forge_args(root).unwrap()), "nogui".into()], root.to_path_buf()));
     }
     let jar = pick_jar(root, cfg, &egg).ok_or("Orbit couldn't find a server .jar in this folder.")?;
     let mut cmd = vec![java, format!("-Xms{}M", ram.min(1024)), format!("-Xmx{ram}M")];
@@ -528,7 +468,6 @@ fn pump(run: Arc<Run>, root: PathBuf, seen_mc: bool, rd: impl Read, watch_ready:
 }
 
 fn launch(run: Arc<Run>, root: PathBuf, cfg: Value) {
-    let mut died: Option<Option<i32>> = None;   // Some(exit code) when the server died on its own, not on purpose
     let result = (|| -> Res<()> {
         run.add("[Orbit] Getting ready to start...");
         let sname = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -559,20 +498,12 @@ fn launch(run: Arc<Run>, root: PathBuf, cfg: Value) {
         if let Some(h) = errs { let _ = h.join(); }
         let code = child.wait().map_err(|e| e.to_string())?.code();
         run.add(format!("[Orbit] Process exited (code {})", code.map(|c| c.to_string()).unwrap_or("None".into())));
-        if code != Some(0) && !run.stopping.load(Relaxed) { died = Some(code); }
         Ok(())
     })();
-    if let Err(e) = result {
-        run.add(format!("[Orbit] {e}"));
-        if !run.stopping.load(Relaxed) { died = Some(None); }
-    }
+    if let Err(e) = result { run.add(format!("[Orbit] {e}")); }
     run.alive.store(false, Relaxed);
     *run.stdin.lock().unwrap_or_else(|e| e.into_inner()) = None;
     bust_pcache();
-    if let Some(code) = died {
-        let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        std::thread::spawn(move || after_crash(run, root, name, code));
-    }
 }
 
 pub fn start(name: &str) -> Res {
@@ -672,12 +603,9 @@ fn summary(root: &Path) -> Value {
     let icon = std::fs::metadata(root.join(ICON_NAME)).and_then(|m| m.modified()).ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs().to_string()).unwrap_or_default();
     let (ar_on, ar_at, ar_cd) = auto_restart_cfg(&cfg);
-    let fmt_times = |v: &[i64]| -> Vec<String> { v.iter().map(|t| format!("{:02}:{:02}", t / 60, t % 60)).collect() };
-    let times = fmt_times(&ar_at);
+    let times: Vec<String> = ar_at.iter().map(|t| format!("{:02}:{:02}", t / 60, t % 60)).collect();
     let ar = json!({"enabled": ar_on, "time": times[0], "times": times, "countdown": ar_cd});
-    let (sch_stop, sch_start, sch_cd) = schedule_cfg(&cfg);
-    let sch = json!({"stop_times": fmt_times(&sch_stop), "start_times": fmt_times(&sch_start), "countdown": sch_cd});
-    json!({"name": name, "icon": icon, "auto_restart": ar, "schedule": sch, "egg": egg, "egg_name": info.name, "mc": if info.proxy { String::new() } else { guess_mc(root, &cfg) },
+    json!({"name": name, "icon": icon, "auto_restart": ar, "egg": egg, "egg_name": info.name, "mc": if info.proxy { String::new() } else { guess_mc(root, &cfg) },
            "loader_version": s(&cfg, "loader_version"), "content": kind, "count": count, "ram": ram, "ram_default": ram.is_none(),
            "port": port, "motd": props.get("motd").and_then(|v| v.as_str()).unwrap_or(""),
            "max_players": props.get("max-players").and_then(|v| v.as_str()).unwrap_or(""),
@@ -1044,28 +972,6 @@ pub fn update_config(name: &str, b: &Value) -> Res {
         }
         cfg["auto_restart"] = cur;
     }
-    if let Some(a) = b.get("schedule").filter(|a| a.is_object()) {
-        let mut cur = if cfg["schedule"].is_object() { cfg["schedule"].clone() } else { json!({}) };
-        for (k, label) in [("stop_times", "stop time"), ("start_times", "start time")] {
-            if let Some(list) = a.get(k).and_then(|t| t.as_array()) {
-                let mut out: Vec<String> = vec![];
-                for t in list {
-                    let t = t.as_str().unwrap_or("").trim();
-                    if parse_hhmm(t).is_none() { return err(format!("The {label} should look like 04:30.")); }
-                    if !out.iter().any(|x| x == t) { out.push(t.to_string()); }
-                }
-                if out.len() > 24 { return err(format!("That's too many {label}s (24 at most).")); }
-                out.sort();
-                cur[k] = json!(out);
-            }
-        }
-        if a.get("countdown").is_some() {
-            let c = num(&a["countdown"]).ok_or("The countdown must be a number of seconds.")?;
-            if !(0..=600).contains(&c) { return err("The countdown should be between 0 and 600 seconds."); }
-            cur["countdown"] = json!(c);
-        }
-        cfg["schedule"] = cur;
-    }
     if b["accept_eula"].as_bool().unwrap_or(false) { accept_eula(&root)?; }
     write_cfg(&root, &cfg)?;
     detail(name)
@@ -1091,29 +997,6 @@ fn auto_restart_cfg(cfg: &Value) -> (bool, Vec<i64>, i64) {
 }
 
 static AR_FIRED: Mutex<Option<HashMap<String, i64>>> = Mutex::new(None);
-
-/// (stop times, start times, warn countdown in seconds) from a server's `schedule` block. Empty lists mean the
-/// schedule is off. Times are daily "HH:MM" values, like the restart times.
-fn schedule_cfg(cfg: &Value) -> (Vec<i64>, Vec<i64>, i64) {
-    let a = &cfg["schedule"];
-    let times = |k: &str| -> Vec<i64> {
-        let mut v: Vec<i64> = a[k].as_array().into_iter().flatten().filter_map(|t| t.as_str().and_then(parse_hhmm)).collect();
-        v.sort(); v.dedup(); v
-    };
-    (times("stop_times"), times("start_times"), a["countdown"].as_i64().unwrap_or(60).clamp(0, 600))
-}
-
-/// One firing per server per kind per day, keyed like the restart schedule so a stop and a start in the same minute
-/// don't cancel each other out.
-static SCHED_FIRED: Mutex<Option<HashMap<(String, &'static str), i64>>> = Mutex::new(None);
-fn sched_fire(name: &str, kind: &'static str, key: i64) -> bool {
-    let mut g = SCHED_FIRED.lock().unwrap_or_else(|e| e.into_inner());
-    let m = g.get_or_insert_with(HashMap::new);
-    let k = (name.to_string(), kind);
-    if m.get(&k) == Some(&key) { return false; }
-    m.insert(k, key);
-    true
-}
 
 /// Local clock offset in seconds, or None when it isn't known yet. The window reports it (settings `tz_offset`,
 /// minutes east of UTC) because the standard library has no time zone support. On Linux / macOS the system's own
@@ -1181,59 +1064,25 @@ pub fn start_scheduler() {
             let name = e.file_name().to_string_lossy().into_owned();
             let root = e.path();
             if name.starts_with('.') || !root.is_dir() { continue; }
-            let cfg = read_cfg(&root);
-            let (on, at, countdown) = auto_restart_cfg(&cfg);
-            if on {
-                // the countdown starts `countdown` seconds before each chosen time, so the restart itself happens on time
-                if let Some((late, at_min)) = at.iter().map(|t| {
-                    let trigger = (t * 60 - countdown).rem_euclid(86400);
-                    ((sod - trigger).rem_euclid(86400), *t)
-                }).filter(|(late, _)| *late < 30).min() {
-                    let key = (local - late) * 2000 + at_min;   // one firing per day and per chosen time
-                    {
-                        let mut g = AR_FIRED.lock().unwrap_or_else(|e| e.into_inner());
-                        let m = g.get_or_insert_with(HashMap::new);
-                        if m.get(&name) != Some(&key) { m.insert(name.clone(), key); }
-                    }
-                    // "ready" is read from the console; if that line was never recognised, a server that has been up for a
-                    // few minutes still counts, so the schedule can't be silently skipped
-                    if let Some(run) = run_of(&name).filter(|r| r.alive.load(Relaxed) && !r.stopping.load(Relaxed)
-                        && (r.ready.load(Relaxed) || store::now() - r.started > 180.0)) {
-                        let n = name.clone();
-                        std::thread::spawn(move || scheduled_restart(&n, run, countdown));
-                    }
-                }
+            let (on, at, countdown) = auto_restart_cfg(&read_cfg(&root));
+            if !on { continue; }
+            // the countdown starts `countdown` seconds before each chosen time, so the restart itself happens on time
+            let Some((late, at_min)) = at.iter().map(|t| {
+                let trigger = (t * 60 - countdown).rem_euclid(86400);
+                ((sod - trigger).rem_euclid(86400), *t)
+            }).filter(|(late, _)| *late < 30).min() else { continue };
+            let key = (local - late) * 2000 + at_min;   // one firing per day and per chosen time
+            {
+                let mut g = AR_FIRED.lock().unwrap_or_else(|e| e.into_inner());
+                let m = g.get_or_insert_with(HashMap::new);
+                if m.get(&name) == Some(&key) { continue; }
+                m.insert(name.clone(), key);
             }
-            // scheduled stop: warn players in chat, then stop the server cleanly
-            let (stop_at, start_at, warn) = schedule_cfg(&cfg);
-            if !stop_at.is_empty() {
-                if let Some((late, at_min)) = stop_at.iter().map(|t| {
-                    let trigger = (t * 60 - warn).rem_euclid(86400);
-                    ((sod - trigger).rem_euclid(86400), *t)
-                }).filter(|(late, _)| *late < 30).min() {
-                    if sched_fire(&name, "stop", (local - late) * 2000 + at_min) {
-                        if let Some(run) = run_of(&name).filter(|r| r.alive.load(Relaxed) && !r.stopping.load(Relaxed)) {
-                            let n = name.clone();
-                            std::thread::spawn(move || scheduled_shutdown(&n, run, warn));
-                        }
-                    }
-                }
-            }
-            // scheduled start: only fires when nothing of this server is running, so a server that is already up
-            // (even one started outside Orbit) is left alone
-            if !start_at.is_empty() && status(&name, &root)["running"] != true {
-                if let Some((late, at_min)) = start_at.iter().map(|t| {
-                    let trigger = t * 60;
-                    ((sod - trigger).rem_euclid(86400), *t)
-                }).filter(|(late, _)| *late < 30).min() {
-                    if sched_fire(&name, "start", (local - late) * 2000 + at_min) {
-                        let n = name.clone();
-                        std::thread::spawn(move || {
-                            if let Err(e) = start_when_free(&n) { eprintln!("[orbit] scheduled start of {n} failed: {e}"); }
-                        });
-                    }
-                }
-            }
+            // "ready" is read from the console; if that line was never recognised, a server that has been up for a
+            // few minutes still counts, so the schedule can't be silently skipped
+            let Some(run) = run_of(&name).filter(|r| r.alive.load(Relaxed) && !r.stopping.load(Relaxed)
+                && (r.ready.load(Relaxed) || store::now() - r.started > 180.0)) else { continue };
+            std::thread::spawn(move || scheduled_restart(&name, run, countdown));
         }
     } });
 }
@@ -1282,16 +1131,6 @@ fn scheduled_restart(name: &str, run: Arc<Run>, countdown: i64) {
     match start_when_free(name) {
         Ok(_) => {}
         Err(e) => { if let Some(r) = run_of(name) { r.add(format!("[Orbit] Scheduled restart couldn't start the server: {e}")); } }
-    }
-}
-
-/// Counts down in the server chat, then stops the server cleanly (a scheduled stop). Stopping by hand during the
-/// countdown cancels it, like the scheduled restart.
-fn scheduled_shutdown(name: &str, run: Arc<Run>, countdown: i64) {
-    run.add(format!("[Orbit] Scheduled shutdown in {countdown} s."));
-    if !say_countdown(name, &run, countdown, "shutting down", true) { return; }
-    if let Err(e) = stop(name, false) {
-        run.add(format!("[Orbit] Scheduled shutdown couldn't stop the server: {e}"));
     }
 }
 
@@ -1568,7 +1407,7 @@ pub fn install_deps(task: &Option<String>, name: &str) -> Res {
         if outcome.is_none() { return err("Orbit can't tell which Minecraft version this server runs. Set it in the server's Settings tab."); }
         Ok(())
     })?;
-    let Some(o) = outcome else { return err("Orbit can't tell which Minecraft version this server runs. Set it in the server's Settings tab.") };
+    let o = outcome.unwrap();
     let mut lines = log;
     lines.extend(crate::deps::describe(&o));
     Ok(merge(json!({"log": lines, "deps": o.to_json()}), list_content(name)?))
@@ -1885,7 +1724,6 @@ pub fn route(r: &Req, p: &[String]) -> Result<Out, String> {
         }
         "server-settings" => return j(if m == "POST" { update_settings(b) } else { Ok(settings_view()) }),
         "server-packs" => return j(search_packs(q)),
-        "server-crashes" => return j(Ok(crash_events(r.q.get("since").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0)))),
         _ => {}
     }
     if n == 2 { return j(if m == "POST" { create_server(&r.task, b) } else { list_servers() }); }
@@ -1976,13 +1814,5 @@ mod tests {
         assert_eq!(auto_restart_cfg(&json!({})), (false, vec![240], 60));
         assert_eq!(auto_restart_cfg(&json!({"auto_restart": {"enabled": true, "time": "03:15", "countdown": 9999}})), (true, vec![195], 600));
         assert_eq!(auto_restart_cfg(&json!({"auto_restart": {"enabled": true, "times": ["16:00", "04:00", "04:00"]}})), (true, vec![240, 960], 60));
-    }
-
-    #[test]
-    fn schedule_defaults_and_parsing() {
-        assert_eq!(schedule_cfg(&json!({})), (vec![], vec![], 60));
-        // duplicates and invalid times are dropped, times come back sorted, countdown is clamped
-        assert_eq!(schedule_cfg(&json!({"schedule": {"stop_times": ["04:30", "02:00", "02:00", "24:00", "nope"], "start_times": ["18:15"], "countdown": 9999}})), (vec![120, 270], vec![1095], 600));
-        assert_eq!(schedule_cfg(&json!({"schedule": {"stop_times": [], "start_times": []}})), (vec![], vec![], 60));
     }
 }

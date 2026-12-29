@@ -247,14 +247,13 @@ pub fn scan_modrinth(folder: &Path) -> Res<Vec<Value>> {
             }
             continue;
         };
+        let args = jload(&r["override_extra_launch_args"], json!([]));
         let groups: Vec<Value> = jload(&r["groups"], json!([])).as_array().into_iter().flatten().filter(|g| !s_of(g).trim().is_empty()).map(|g| json!(s_of(g))).collect();
         let played = r["submitted_time_played"].as_i64().unwrap_or(0) + r["recent_time_played"].as_i64().unwrap_or(0);
-        // The pack's `override_extra_launch_args` / `override_java_path` are intentionally not carried into the
-        // candidate: apply_candidate refuses them anyway, and not even showing them here stops a crafted pack's
-        // values from reaching anything. Memory is harmless and still imported.
+        let jvm = match &args { Value::Array(a) => a.iter().map(s_of).collect::<Vec<_>>().join(" "), o => s_of(o) };
         out.push(cand(&name, &s_of(&r["name"]), &s_of(&r["game_version"]), &s_of(&r["mod_loader"]), &s_of(&r["mod_loader_version"]), Some(&d),
             json!({"groups": groups, "icon": icon_path(&r["icon_path"], &d, &app), "created": ts(&r["created"]), "last_played": ts(&r["last_played"]), "played": played,
-                "settings": {"memory": mem(&r["override_mc_memory_max"]), "jvm_args": "", "java_path": ""}})));
+                "settings": {"memory": mem(&r["override_mc_memory_max"]), "jvm_args": jvm, "java_path": s_of(&r["override_java_path"])}})));
     }
     Ok(out)
 }
@@ -314,8 +313,7 @@ fn plain(src: &Path, dst: &Path, only: impl Fn(&Path) -> bool) -> i64 {
     let mut c = 0;
     for f in files {
         if !only(&f) { continue; }
-        let Ok(rel) = f.strip_prefix(src) else { continue };
-        let dest = dst.join(rel);
+        let dest = dst.join(f.strip_prefix(src).unwrap());
         if dest.exists() { continue; }
         if let Some(p) = dest.parent() { let _ = std::fs::create_dir_all(p); }
         if std::fs::copy(&f, &dest).is_ok() { c += 1; }
@@ -378,12 +376,8 @@ pub fn apply_candidate(inst: &mut Instance, c: &Value, source: Option<&Path>, sa
     if !inst.state["settings"].is_object() { inst.state["settings"] = json!({}); }
     let s = &c["settings"];
     if let Some(m) = s["memory"].as_i64().filter(|m| *m > 0) { inst.state["settings"]["memory"] = json!(m); got.push(format!("memory ({m} MB)")); }
-    // Deliberately NOT imported: `jvm_args` and `java_path` from the pack. Modpacks are someone else's files,
-    // and those two fields decide what binary gets executed and with which arguments on every launch — a crafted
-    // modpack would get code execution on import otherwise. Memory is just a number, so it carries on; anyone who
-    // wants custom Java/args for an imported instance can set them in the instance's Settings, which is a choice
-    // the user makes here rather than one baked into the pack.
-    if s.get("jvm_args").is_some() || s.get("java_path").is_some() { got.push("Java settings (left for you to set — not imported from the pack)".into()); }
+    if let Some(a) = s["jvm_args"].as_str().filter(|a| !a.is_empty()) { inst.state["settings"]["jvm_args"] = json!(a.chars().take(500).collect::<String>()); got.push("Java arguments".into()); }
+    if let Some(j) = s["java_path"].as_str().filter(|j| !j.is_empty() && Path::new(j).is_file()) { inst.state["settings"]["java_path"] = json!(j); got.push("Java path".into()); }
     if let Some(g) = c["groups"].as_array().filter(|g| !g.is_empty()) {
         let mut seen = vec![]; for x in g { if !seen.contains(x) { seen.push(x.clone()); } }
         inst.state["groups"] = json!(seen); got.push("groups".into());
@@ -432,13 +426,12 @@ pub fn link_modrinth(inst: &mut Instance) -> Value {
     })();
     let (found, projects) = match net { Ok(x) => x, Err(e) => return json!({"linked": 0, "checked": todo.len(), "error": e}) };
     let mut linked = 0;
-    let Some(found_map) = found.as_object() else { return json!({"linked": 0, "checked": todo.len(), "error": ""}) };
-    for (h, v) in found_map {
+    for (h, v) in found.as_object().unwrap() {
         let Some(proj) = v["project_id"].as_str().and_then(|p| projects.get(p)) else { continue };
         for k in todo.get(h).into_iter().flatten() {
             let pid = proj["id"].as_str().unwrap_or("").to_string();
             if inst.mods().contains_key(&pid) { continue; }
-            let Some(m) = inst.mods_mut().remove(k) else { continue };
+            let m = inst.mods_mut().remove(k).unwrap();
             let mut e = json!({"type": m["type"].as_str().unwrap_or("mod"), "icon_url": proj["icon_url"], "title": proj["title"], "slug": proj["slug"],
                 "source": "modrinth", "version_id": v["id"], "version": v["version_number"], "filename": m["filename"], "explicit": true, "disabled": m["disabled"] == true});
             // a modpack file in a sub-folder (mods/extra/x.jar) isn't where `type + filename` would put it: keep its path
@@ -489,9 +482,8 @@ pub fn detect(vid: &str, vj: &Value, side: Option<&Value>) -> Option<(String, St
         mc = libs.iter().find(|n| MC_LIBS.iter().any(|p| n.starts_with(p)) && n.matches(':').count() == 2).and_then(|n| n.split(':').nth(2)).map(String::from);
     }
     if mc.is_none() && loader == "forge" && lv.contains('-') {
-        if let Some((a, b)) = lv.split_once('-') {
-            mc = Some(a.to_string()); lv = b.to_string();
-        }
+        let (a, b) = lv.split_once('-').unwrap();
+        mc = Some(a.to_string()); lv = b.to_string();
     }
     if mc.is_none() && loader == "neoforge" && Regex::new(r"^\d+\.\d+").unwrap().is_match(&lv) {
         let p: Vec<&str> = lv.split('.').collect();

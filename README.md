@@ -75,10 +75,6 @@ needs Orbit open, and cancels if the server is stopped by hand during the countd
 restart without a chat countdown. Stored per server in `orbit-server.json` as `auto_restart: {enabled, time, countdown}`. The local clock
 comes from the window (`tz_offset` setting, minutes east of UTC, refreshed every 15 minutes), because the standard library has no time zones.
 
-**Scheduled stop & start** (server Settings tab, same section): pick times to shut a running server down cleanly (players get the same
-chat countdown as a restart, and stopping by hand during it cancels) and times to start it again. Only servers Orbit is running are stopped,
-and a start time is skipped when anything for that server is already up. Stored per server as `schedule: {stop_times, start_times, countdown}`.
-
 ## Discord Rich Presence
 Settings > Discord shows "Playing <instance>" (with Minecraft version, loader and an elapsed timer) on your Discord profile while a game runs,
 or "Hosting <server>" while only a server runs, like the Modrinth app. Off by default; "Hide instance and server names" keeps private names out.
@@ -124,10 +120,6 @@ Wording is kept short on purpose; each finding's own fixes come first, then a pe
 Command line (Linux or `--no-default-features` builds; the Windows GUI exe has no console): `orbit --diagnose <folder>`.
 Tests: `cargo test --no-default-features`.
 
-A server that dies on its own (crash, OOM, watchdog timeout — not stopped by Orbit, not a clean exit) is diagnosed automatically:
-the console gets the diagnosis and the first suggested fix, and the app takes you to that server's Console tab with a banner
-(summary, likely cause, fixes, "Full diagnosis" button). Failures that mean the server ran out of headroom (out of memory, system OOM, watchdog) are restarted automatically, at most twice per ten minutes; anything that points at a mod, plugin, world, port or Java stays stopped so a broken setup can't restart-loop. See `after_crash()` in `src/servers.rs`; the UI polls `/api/servers/server-crashes`.
-
 ## Appearance
 Settings > Appearance has the colour theme, a **High contrast** switch (stronger text and borders, clear focus outline; works with every
 theme) and an **Accent colour** picker (presets or any colour). Text in the accent colour is lightened/darkened until it is readable on the
@@ -137,9 +129,8 @@ current theme (7:1 in high contrast). Stored as the `accent` and `high_contrast`
 Gruvbox, Solarized Dark, Rosé Pine, Forest, Mocha, Crimson, Sunset), *Light themes* (Solarized Light, Sakura, Mint, Lavender) and
 *Animated* (Christmas Light/OLED and Halloween Light/OLED (with bats) as separate cards, Glitch, Synthwave, **Space**: twinkling stars, a drifting nebula and the odd shooting star; **Ocean**: swaying
 light rays and rising bubbles). The new animated themes are CSS only and obey the animation switch and the battery saver like the others. Every animated theme has its own options in Settings > Appearance (for example how many fish, fireflies or petals, how often lightning strikes or UFOs visit, and switches for the sun, cup, spider and so on); Reset restores that theme's defaults, and switching theme does too.
-- Adding a theme: put a `html[data-theme=<name>]{...}` variable block in `ui/index.html` (the shipped page is minified — search it for
-  `data-theme=` to find the existing theme blocks), add a row to the `th` list in `pAppearance`, add the
-  name to `THEMES` in `src/api.rs`. **A name ending in `light` is treated as a light theme** (accent
+- Adding a theme: put a `html[data-theme=<name>]{...}` variable block in `ui/index.src.html`, add a row to the `th` list in `pAppearance`, add the
+  name to `THEMES` in `src/api.rs`, then run `node tools/minify-ui.mjs`. **A name ending in `light` is treated as a light theme** (accent
   contrast, previews and the high-contrast rules all key off that). Light themes that have a tinted page keep it in high contrast with a
   `html[data-theme=<name>][data-contrast=high]{--bg:...}` line.
 - **Custom theme** (pick *Custom* at the bottom of the picker): choose a background, a card colour and an accent; Orbit derives borders, buttons and
@@ -148,7 +139,7 @@ light rays and rising bubbles). The new animated themes are CSS only and obey th
   `ui_flags.custom` (`{bg, card, accent}`), so no new backend setting is involved.
 
 ## Quality-of-life features (UI only)
-All of these live in `ui/index.html`; no backend change, so no new settings or API routes.
+All of these live in `ui/index.src.html` (run `node tools/minify-ui.mjs` afterwards); no backend change, so no new settings or API routes.
 - **Command palette** (`Ctrl+K`): type to jump to an instance or server, **play / stop** an instance, open a page, or open any Settings section. Words are matched in any order, instances you played most recently come first.
 - **Keyboard shortcuts** (`?` lists them): `Ctrl+N` new instance, `Ctrl+,` settings, `/` focus the page's search box, `Alt+Left/Right` back / forward, `Alt+1..4` Home / Discover / Screenshots / Servers. Shortcuts that type a character are ignored while you are typing in a field or while a window is open.
 - **Content tab:** status filters (*Updates*, *Disabled*, *Dependencies*, with counts), extra sorts (*Source*, *Disabled first*) and **Export list**: copies or saves what the tab currently shows as plain text, Markdown (with links) or CSV, handy for support requests and sharing a mod list.

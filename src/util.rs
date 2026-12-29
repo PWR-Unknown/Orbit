@@ -69,7 +69,7 @@ pub type SharedTrack = Arc<Mutex<Track>>;
 static CURRENT: Mutex<Option<SharedTrack>> = Mutex::new(None);
 pub fn set_track(t: Option<SharedTrack>) { *CURRENT.lock().unwrap_or_else(|e| e.into_inner()) = t; }
 pub fn track() -> Option<SharedTrack> { CURRENT.lock().unwrap_or_else(|e| e.into_inner()).clone() }
-pub fn track_expected(n: usize) { if let Some(t) = track() { t.lock().unwrap_or_else(|e| e.into_inner()).expected = n.max(1); } }
+pub fn track_expected(n: usize) { if let Some(t) = track() { t.lock().unwrap().expected = n.max(1); } }
 
 /// Download `url` into `dir/filename` (never trusting a path from the server), verifying a hash.
 /// Returns the file name actually written.
@@ -80,11 +80,11 @@ pub fn download_file(url: &str, dir: &Path, filename: &str, algo: Option<&str>, 
     let dest = dir.join(&filename);
     let tmp = dir.join(format!("{filename}.part"));
     let tr = track();
-    if tr.as_ref().map(|t| t.lock().unwrap_or_else(|e| e.into_inner()).cancel).unwrap_or(false) { return Err("Cancelled.".into()); }
-    if let Some(t) = &tr { let mut t = t.lock().unwrap_or_else(|e| e.into_inner()); t.started += 1; t.label = filename.clone(); t.cur = 0; t.cur_total = 0; }
+    if tr.as_ref().map(|t| t.lock().unwrap().cancel).unwrap_or(false) { return Err("Cancelled.".into()); }
+    if let Some(t) = &tr { let mut t = t.lock().unwrap(); t.started += 1; t.label = filename.clone(); t.cur = 0; t.cur_total = 0; }
     let fail = |m: String| { let _ = std::fs::remove_file(&tmp); Err(m) };
     let resp = match agent(120).get(url).call() { Ok(r) => r, Err(e) => return fail(format!("Download failed for {filename}: {}", http_err(url, e))) };
-    if let Some(t) = &tr { t.lock().unwrap_or_else(|e| e.into_inner()).cur_total = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0); }
+    if let Some(t) = &tr { t.lock().unwrap().cur_total = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0); }
     let mut out = match std::fs::File::create(&tmp) { Ok(f) => f, Err(e) => return fail(format!("Download failed for {filename}: {e}")) };
     let mut rd = resp.into_reader();
     let mut buf = vec![0u8; 1 << 16];
@@ -92,10 +92,10 @@ pub fn download_file(url: &str, dir: &Path, filename: &str, algo: Option<&str>, 
     loop {
         let n = match rd.read(&mut buf) { Ok(n) => n, Err(e) => return fail(format!("Download failed for {filename}: {e}")) };
         if n == 0 { break; }
-        if tr.as_ref().map(|t| t.lock().unwrap_or_else(|e| e.into_inner()).cancel).unwrap_or(false) { return fail("Cancelled.".into()); }
+        if tr.as_ref().map(|t| t.lock().unwrap().cancel).unwrap_or(false) { return fail("Cancelled.".into()); }
         match algo { Some("sha1") => h1.update(&buf[..n]), Some("sha256") => h256.update(&buf[..n]), Some("md5") => h5.update(&buf[..n]), Some(_) => h512.update(&buf[..n]), None => {} }
         if let Err(e) = out.write_all(&buf[..n]) { return fail(format!("Download failed for {filename}: {e}")); }
-        if let Some(t) = &tr { t.lock().unwrap_or_else(|e| e.into_inner()).cur += n as u64; }
+        if let Some(t) = &tr { t.lock().unwrap().cur += n as u64; }
     }
     drop(out);
     if let (Some(a), Some(exp)) = (algo, expected) {
@@ -103,7 +103,7 @@ pub fn download_file(url: &str, dir: &Path, filename: &str, algo: Option<&str>, 
         if !got.eq_ignore_ascii_case(exp) { return fail(format!("Hash mismatch for {filename}, download discarded.")); }
     }
     std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
-    if let Some(t) = &tr { let mut t = t.lock().unwrap_or_else(|e| e.into_inner()); t.done += 1; t.cur = 0; t.cur_total = 0; }
+    if let Some(t) = &tr { let mut t = t.lock().unwrap(); t.done += 1; t.cur = 0; t.cur_total = 0; }
     Ok(filename)
 }
 
@@ -150,19 +150,19 @@ pub fn run_parallel<T: Send + Sync, F: Fn(&T) -> Res<()> + Send + Sync>(items: &
         for _ in 0..workers.max(1).min(total.max(1)) {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::SeqCst);
-                if i >= total || err.lock().unwrap_or_else(|e| e.into_inner()).is_some() { break; }
-                match f(&items[i]) { Ok(()) => { done.fetch_add(1, Ordering::SeqCst); } Err(e) => { *err.lock().unwrap_or_else(|e| e.into_inner()) = Some(e); break; } }
+                if i >= total || err.lock().unwrap().is_some() { break; }
+                match f(&items[i]) { Ok(()) => { done.fetch_add(1, Ordering::SeqCst); } Err(e) => { *err.lock().unwrap() = Some(e); break; } }
             });
         }
         let mut last = 0;
-        while done.load(Ordering::SeqCst) < total && err.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+        while done.load(Ordering::SeqCst) < total && err.lock().unwrap().is_none() {
             let d = done.load(Ordering::SeqCst);
             if d != last { prog(d, total); last = d; }
             std::thread::sleep(Duration::from_millis(120));
         }
     });
     prog(done.load(Ordering::SeqCst), total);
-    match err.into_inner().unwrap_or_else(|e| e.into_inner()) { Some(e) => Err(e), None => Ok(()) }
+    match err.into_inner().unwrap() { Some(e) => Err(e), None => Ok(()) }
 }
 
 /// Installed RAM in MB (0 when it can't be read).

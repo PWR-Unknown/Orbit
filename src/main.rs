@@ -1,7 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-// Raised from the default 128 to accommodate a deep derive/macro expansion somewhere in the
-// crate. Track down the original offender and lower this back once a debug build confirms it.
-#![recursion_limit = "256"]
+#![recursion_limit = "256"] //!Temp fix for now
 //! Orbit (Rust). A native window (WebView2 on Windows, WebKitGTK on Linux) showing the same
 //! UI as before, backed by a small loopback-only HTTP/JSON server with a per-run secret token.
 
@@ -67,12 +65,7 @@ fn handle(mut req: tiny_http::Request, token: &str) {
             tiny_http::Response::from_data(body)
                 .with_status_code(code)
                 .with_header(tiny_http::Header::from_bytes("Content-Type", ctype).unwrap())
-                .with_header(tiny_http::Header::from_bytes("Cache-Control", "no-store").unwrap())
-                // Defense-in-depth behind the UI's own escaping: even a missed escape can't turn injected
-                // markup into a network call or a script from anywhere but this page's own inline code.
-                // The same policy is also in each page's meta tag, for the copies served without this server.
-                .with_header(tiny_http::Header::from_bytes("Content-Security-Policy",
-                    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'").unwrap()),
+                .with_header(tiny_http::Header::from_bytes("Cache-Control", "no-store").unwrap()),
         );
     };
     let err = |req: tiny_http::Request, code: u16, msg: &str| {
@@ -106,20 +99,7 @@ fn handle(mut req: tiny_http::Request, token: &str) {
     }
 
     let mut raw = Vec::new();
-    // Per-route body caps: only the upload routes carry large payloads; everything else is
-    // JSON or a small image. We read at most cap+1 bytes so an oversized body is detected
-    // and rejected instead of being silently truncated into a confusing parse error.
-    let cap: u64 = if path == "/api/modpack/upload" { 512 * 1024 * 1024 }
-        else if path.ends_with("/content/upload") { 256 * 1024 * 1024 }
-        else if path.ends_with("/icon") || path.starts_with("/api/skins/") { 16 * 1024 * 1024 }
-        else { 1024 * 1024 };
-    // Reject obviously oversized bodies up front, before buffering anything.
-    if req.headers().iter().any(|h| h.field.equiv("Content-Length")
-        && h.value.as_str().trim().parse::<u64>().unwrap_or(0) > cap) {
-        return err(req, 413, "body too large");
-    }
-    if req.as_reader().take(cap + 1).read_to_end(&mut raw).is_err() { return err(req, 400, "bad body"); }
-    if raw.len() as u64 > cap { return err(req, 413, "body too large"); }
+    if req.as_reader().take(512 * 1024 * 1024).read_to_end(&mut raw).is_err() { return err(req, 400, "bad body"); }
     let is_raw = path == "/api/modpack/upload" || path == "/api/skins/upload" || (method == "POST" && path.ends_with("/icon"))
         || (method == "POST" && path.ends_with("/content/upload"));
     let body = if is_raw || raw.is_empty() { serde_json::json!({}) } else {
@@ -253,13 +233,10 @@ fn set_app_id() {
     unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()); }
 }
 
-pub static UPDATED_LAUNCH: AtomicBool = AtomicBool::new(false);
-
 fn main() {
     #[cfg(windows)]
     set_app_id();
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--updated") { UPDATED_LAUNCH.store(true, SeqCst); }
     if args.get(1).map(|a| a == "--version" || a == "-V").unwrap_or(false) {      // read by orbit-updater
         println!("orbit {}", env!("CARGO_PKG_VERSION"));
         return;

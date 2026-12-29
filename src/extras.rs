@@ -184,13 +184,6 @@ fn util_plain(s: &str) -> bool { !s.is_empty() && !s.contains(['/', '\\']) && s 
 // aren't on Modrinth / CurseForge don't travel; an exported .mrpack is for that.
 
 const CODE_PREFIX: &str = "ORB1-";
-const CODE_PREFIX2: &str = "ORB2-";
-
-/// Content types a share code can carry, in the order their 2-bit index maps to (matches mods::TYPES, minus "modpack").
-const PTYPES: [&str; 4] = ["mod", "resourcepack", "datapack", "shader"];
-
-/// The 62 characters Modrinth / CurseForge ids use, so an 8-character id packs into 6 bytes instead of staying 8.
-const B62: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShareMod { pub src: char, pub id: String, pub version: String, pub ptype: String, pub explicit: bool, pub disabled: bool }
@@ -218,143 +211,31 @@ pub fn share_of(inst: &Instance) -> (Shared, Vec<String>) {
     (Shared { name, mc: inst.mc(), loader: inst.loader(), lv: inst.state["config"]["loader_version"].as_str().unwrap_or("").to_string(), mods: mods_v }, skipped)
 }
 
-/// The current, compact format: a small binary body (zlib + URL-safe base64) instead of text lines, roughly a third
-/// shorter for the same instance. Older ORB1- codes are still accepted, so codes keep working after an update.
 pub fn encode(sh: &Shared) -> String {
-    encode_v2(sh).unwrap_or_else(|| encode_v1(sh))
-}
-
-fn put8(b: &mut Vec<u8>, s: &str) -> Option<()> { if s.len() > 255 { return None; } b.push(s.len() as u8); b.extend_from_slice(s.as_bytes()); Some(()) }
-
-/// "u1ocPkN7" -> the number it encodes in base 62. Only ids that fit 48 bits (every Modrinth id does) pack.
-fn b62_val(s: &str) -> Option<u64> {
-    let b = s.as_bytes();
-    if b.is_empty() || b.len() > 8 { return None; }
-    let mut v: u64 = 0;
-    for &c in b { v = v.checked_mul(62)?.checked_add(B62.iter().position(|&x| x == c)? as u64)?; }
-    if v >= (1u64 << 48) { None } else { Some(v) }
-}
-
-/// Always 8 characters (leading zeros included), the inverse of b62_val for the ids Modrinth hands out.
-fn b62_digits(v: u64) -> String {
-    let mut s = [0u8; 8];
-    let mut i = 8;
-    let mut v = v;
-    for _ in 0..8 { i -= 1; s[i] = B62[(v % 62) as usize]; v /= 62; }
-    String::from_utf8_lossy(&s).into_owned()
-}
-
-fn zlib_pack(b: &[u8]) -> Option<Vec<u8>> {
+    use base64::Engine;
     use std::io::Write;
-    let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-    let _ = z.write_all(b);
-    z.finish().ok()
-}
-
-fn encode_v2(sh: &Shared) -> Option<String> {
-    use base64::Engine;
-    if sh.mods.len() > u16::MAX as usize { return None; }
-    let mut b: Vec<u8> = b"orbit-share 2".to_vec();
-    put8(&mut b, &sh.name)?; put8(&mut b, &sh.mc)?; put8(&mut b, &sh.loader)?; put8(&mut b, &sh.lv)?;
-    b.extend_from_slice(&(sh.mods.len() as u16).to_le_bytes());
-    for m in &sh.mods {
-        // Modrinth entries only need the version id: the version itself says which project it belongs to, which is
-        // both shorter and harder to tamper with than trusting a pasted project id.
-        let packed = m.src == 'M' && b62_val(&m.version).is_some();
-        let mut fl = (PTYPES.iter().position(|t| *t == m.ptype).unwrap_or(0) as u8) << 2;
-        if m.src == 'C' { fl |= 1; }
-        if m.explicit { fl |= 1 << 4; }
-        if m.disabled { fl |= 1 << 5; }
-        if !packed { fl |= 1 << 6; }
-        b.push(fl);
-        if packed {
-            b.extend_from_slice(&b62_val(&m.version)?.to_be_bytes()[2..]);
-        } else {
-            put8(&mut b, &m.id)?; put8(&mut b, &m.version)?;
-        }
-    }
-    let z = zlib_pack(&b)?;
-    Some(format!("{CODE_PREFIX2}{}", chat_safe(&base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(z))))
-}
-
-/// Chat apps turn _underscores_ into italics and eat them, so a code containing '_' can arrive damaged.
-/// The two alphabets differ in exactly one character ('_' vs '+'), so swapping is lossless both ways:
-/// codes are emitted without '_', and decode puts '_' back before handing the body to the base64 decoder.
-fn chat_safe(b64: &str) -> String { b64.replace('_', "+") }
-
-fn encode_v1(sh: &Shared) -> String {
-    use base64::Engine;
     let mut t = format!("orbit-share 1\nname={}\nmc={}\nloader={}\nlv={}\n", sh.name, sh.mc, sh.loader, sh.lv);
     for m in &sh.mods {
         let flags = format!("{}{}", if m.explicit { "e" } else { "" }, if m.disabled { "x" } else { "" });
         t.push_str(&format!("{} {} {} {} {}\n", m.src, m.id, m.version, m.ptype, if flags.is_empty() { "-" } else { &flags }));
     }
-    let z = zlib_pack(t.as_bytes()).unwrap_or_default();
-    format!("{CODE_PREFIX}{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(z))
+    let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+    let _ = z.write_all(t.as_bytes());
+    format!("{CODE_PREFIX}{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(z.finish().unwrap_or_default()))
 }
 
 fn ident(s: &str, max: usize) -> bool { !s.is_empty() && s.len() <= max && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'+')) }
 
-/// Chat apps eat markdown: Discord / WhatsApp / X turn *asterisks*, _underscores_ and ~tildes~ into bold,
-/// italic and underline, so a code pasted through one of them loses those characters and no longer decodes.
-/// Two defences: new codes are emitted in an alphabet without any of them (the '_' of base64url becomes '+',
-/// which no chat app touches - see chat_safe), and whatever survives still gets cleaned here: markdown marks,
-/// quote characters and invisible joiners are dropped so they can't sit inside or around a code body.
-fn desanitize(s: &str) -> String {
-    s.chars().filter(|&c| !matches!(c,
-        '*' | '`' | '~' | '\u{2018}' | '\u{2019}' | '\u{201C}' | '\u{201D}' | '\u{AB}' | '\u{BB}'
-        | '\u{FEFF}' | '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}')).collect()
-}
-
-/// Whether c may sit in a code body. Old ORB1- codes are base64url and use '_'; new ORB2- codes never contain
-/// '_' (it became '+'), so a '_' next to an ORB2- body is chat formatting and ends the body. Everything else
-/// base64 can hold is shared. Anything outside this set is chat text glued to the code.
-fn is_code_char(c: char, p2: bool) -> bool {
-    c.is_ascii_alphanumeric() || c == '-' || (if p2 { c == '+' } else { c == '_' })
-}
-
-fn bad() -> String { "That doesn't look like an Orbit share code (it starts with ORB2-; older codes start with ORB1-).".to_string() }
-fn damaged() -> String { "That code is damaged (it may have been cut short when copied). Copy the whole code and try again.".to_string() }
-
-/// Accepts a pasted code with whatever around it: surrounding text, line breaks from chat apps, markdown wrappers,
-/// or an orbit://import/ link. Tries each candidate body and returns the first that decodes.
 pub fn decode(code: &str) -> Res<Shared> {
-    let clean = desanitize(code);
-    let seg = clean.rsplit('/').next().unwrap_or("").to_string();                        // also takes a pasted orbit://import/<code> link
-    let mut starts: Vec<usize> = vec![];
-    for p in [CODE_PREFIX, CODE_PREFIX2] {
-        let mut from = 0;
-        while let Some(i) = seg[from..].find(p) { starts.push(from + i); from = from + i + 1; }
-    }
-    if starts.is_empty() { return Err(bad()); }
-    starts.sort();
-    starts.dedup();
-    let mut last = bad();
-    for i in starts {
-        let rest = &seg[i..];
-        let (p2, body) = match rest.strip_prefix(CODE_PREFIX2) { Some(b) => (true, b), None => (false, &rest[CODE_PREFIX.len()..]) };
-        // Two readings of what follows the prefix:
-        //   1. stop at the first character that can't be in a code (handles "code + trailing words", markdown wrappers);
-        //   2. the same, but with chat line breaks / spaces removed first (handles a code split across lines).
-        let cut = body.find(|c: char| !is_code_char(c, p2)).unwrap_or(body.len());
-        let mut bodies = vec![&body[..cut]];
-        let joined: String = body.chars().filter(|c| is_code_char(*c, p2)).collect();
-        bodies.push(&joined);
-        for b in bodies {
-            let b = if p2 { b.replace('+', "_") } else { b.to_string() };                // '+' stands in for '_' in new codes
-            let r = if p2 { decode_v2(&b) } else { decode_v1(&b) };
-            match r { Ok(sh) => return Ok(sh), Err(e) => last = e }
-        }
-    }
-    Err(last)
-}
-
-fn decode_v1(body: &str) -> Res<Shared> {
     use base64::Engine;
     use std::io::Read;
+    let bad = || "That doesn't look like an Orbit share code. Copy the whole code, starting with ORB1-.".to_string();
+    let code: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+    let code = code.rsplit('/').next().unwrap_or("").to_string();                         // also takes a pasted orbit://import/<code> link
+    let body = code.strip_prefix(CODE_PREFIX).ok_or_else(bad)?;
     let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).map_err(|_| bad())?;
     let mut text = String::new();
-    flate2::read::ZlibDecoder::new(&raw[..]).take(1 << 20).read_to_string(&mut text).map_err(|_| damaged())?;
+    flate2::read::ZlibDecoder::new(&raw[..]).take(1 << 20).read_to_string(&mut text).map_err(|_| "That code is damaged (it may have been cut short when copied).".to_string())?;
     let mut lines = text.lines();
     if lines.next() != Some("orbit-share 1") { return Err(bad()); }
     let (mut name, mut mc, mut loader, mut lv) = (String::new(), String::new(), String::new(), String::new());
@@ -374,64 +255,9 @@ fn decode_v1(body: &str) -> Res<Shared> {
             if list.len() > 4000 { return Err("That code lists too many mods.".into()); }
         }
     }
-    finish(name, mc, loader, lv, list)
-}
-
-fn rd<'a>(r: &mut &'a [u8], n: usize) -> Res<&'a [u8]> {
-    if r.len() < n { return Err(damaged()); }
-    let (h, t) = r.split_at(n);
-    *r = t;
-    Ok(h)
-}
-
-fn decode_v2(body: &str) -> Res<Shared> {
-    use base64::Engine;
-    use std::io::Read;
-    let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).map_err(|_| bad())?;
-    let mut data = vec![];
-    flate2::read::ZlibDecoder::new(&raw[..]).take(4 << 20).read_to_end(&mut data).map_err(|_| damaged())?;
-    let mut r = data.as_slice();
-    if rd(&mut r, 13)? != &b"orbit-share 2"[..] { return Err(bad()); }
-    let mut s8 = |max: usize| -> Res<String> {
-        let n = rd(&mut r, 1)?[0] as usize;
-        if n > max { return Err(bad()); }
-        Ok(String::from_utf8_lossy(rd(&mut r, n)?).into_owned())
-    };
-    let name = s8(48)?;
-    let mc = s8(40)?;
-    let loader = s8(24)?;
-    let lv = s8(64)?;
-    let n = u16::from_le_bytes(rd(&mut r, 2)?.try_into().unwrap()) as usize;
-    if n > 4000 { return Err("That code lists too many mods.".into()); }
-    let mut list = vec![];
-    for _ in 0..n {
-        let fl = rd(&mut r, 1)?[0];
-        let src = if fl & 1 == 0 { 'M' } else { 'C' };
-        let ptype = PTYPES[((fl >> 2) & 3) as usize];
-        let (id, version) = if fl & 64 != 0 {
-            let id = rd(&mut r, 1)?[0] as usize;
-            let id = String::from_utf8_lossy(rd(&mut r, id)?).into_owned();
-            let v = rd(&mut r, 1)?[0] as usize;
-            let version = String::from_utf8_lossy(rd(&mut r, v)?).into_owned();
-            (id, version)
-        } else if src == 'M' {
-            let mut a = [0u8; 8];
-            a[2..].copy_from_slice(rd(&mut r, 6)?);
-            (String::new(), b62_digits(u64::from_be_bytes(a)))
-        } else { return Err(bad()); };                                                        // CurseForge ids never pack; a packed one is not a code we made
-        if src == 'M' { if !ident(&version, 24) || version.bytes().any(|b| !B62.contains(&b)) { continue; } }
-        else if !(ident(&id, 24) && id.bytes().all(|b| b.is_ascii_digit()) && ident(&version, 24) && version.bytes().all(|b| b.is_ascii_digit())) { continue; }
-        // ^ entries a newer / hostile encoder wrote wrong are skipped, like v1 does
-        list.push(ShareMod { src, id, version, ptype: ptype.into(), explicit: fl & 16 != 0, disabled: fl & 32 != 0 });
-    }
-    if !r.is_empty() { return Err(bad()); }
-    finish(name.chars().filter(|c| !c.is_control()).collect(), mc, loader, lv, list)
-}
-
-fn finish(name: String, mc: String, loader: String, lv: String, mods: Vec<ShareMod>) -> Res<Shared> {
-    let name = if name.trim().is_empty() { "Shared instance".to_string() } else { name };
+    if name.trim().is_empty() { name = "Shared instance".into(); }
     if !ident(&mc, 40) || !(mods::is_loader(&loader) || loader == "vanilla") || (!lv.is_empty() && !ident(&lv, 64)) { return Err(bad()); }
-    Ok(Shared { name, mc, loader, lv, mods })
+    Ok(Shared { name, mc, loader, lv, mods: list })
 }
 
 pub fn share_inspect(code: &str) -> Res {
@@ -450,33 +276,21 @@ pub fn share_apply(inst: &mut Instance, sh: &Shared, log: &mut Log) -> Res<()> {
     for chunk in mr.chunks(40) {
         let ids: Vec<&str> = chunk.iter().map(|m| m.version.as_str()).collect();
         for v in mods::api_get("/versions", &[("ids", mods::jl(&ids))])?.as_array().into_iter().flatten() { versions.insert(v["id"].as_str().unwrap_or("").to_string(), v.clone()); }
-    }
-    // v2 codes only carry the version id; the version itself says which project it belongs to, so that's what we trust
-    let mut pid_of: BTreeMap<String, String> = BTreeMap::new();
-    for v in versions.values() {
-        if let Some(pid) = v["project_id"].as_str() { pid_of.insert(v["id"].as_str().unwrap_or("").to_string(), pid.to_string()); }
-    }
-    let mut pids: Vec<String> = pid_of.values().cloned().collect();
-    pids.sort();
-    pids.dedup();
-    for chunk in pids.chunks(40) {
-        let ids: Vec<&str> = chunk.iter().map(|s| s.as_str()).collect();
-        for p in mods::api_get("/projects", &[("ids", mods::jl(&ids))])?.as_array().into_iter().flatten() { projects.insert(p["id"].as_str().unwrap_or("").to_string(), p.clone()); }
+        let pids: Vec<&str> = chunk.iter().map(|m| m.id.as_str()).collect();
+        for p in mods::api_get("/projects", &[("ids", mods::jl(&pids))])?.as_array().into_iter().flatten() { projects.insert(p["id"].as_str().unwrap_or("").to_string(), p.clone()); }
     }
     let mut disabled: Vec<String> = vec![];
     for m in &mr {
-        let Some(v) = versions.get(&m.version) else { log.push(format!("! (version {}) is no longer on Modrinth, skipped", m.version)); continue };
-        let Some(pid) = pid_of.get(&m.version) else { log.push(format!("! version {} has no project on Modrinth, skipped", m.version)); continue };
-        let Some(meta) = projects.get(pid) else { log.push(format!("! project {} could not be loaded, skipped", pid)); continue };
-        let title = meta["title"].as_str().unwrap_or(pid.as_str()).to_string();
+        let (Some(v), Some(meta)) = (versions.get(&m.version), projects.get(&m.id)) else { log.push(format!("! {} (version {}) is no longer on Modrinth, skipped", m.id, m.version)); continue };
+        let title = meta["title"].as_str().unwrap_or(&m.id).to_string();
         let Some(f) = mods::primary_file(v) else { log.push(format!("! {title}: that version has no files")); continue };
         let dest = inst.dir_for(Some(&m.ptype));
         match util::download_file(f["url"].as_str().unwrap_or(""), &dest, f["filename"].as_str().unwrap_or(""), Some("sha512"), f["hashes"]["sha512"].as_str()) {
             Ok(filename) => {
                 let ver = v["version_number"].as_str().unwrap_or("").to_string();
-                inst.mods_mut().insert(pid.clone(), json!({"type": m.ptype, "icon_url": meta["icon_url"], "title": title, "slug": meta["slug"],
+                inst.mods_mut().insert(m.id.clone(), json!({"type": m.ptype, "icon_url": meta["icon_url"], "title": title, "slug": meta["slug"],
                     "source": "modrinth", "version_id": v["id"], "version": ver, "filename": filename, "explicit": m.explicit}));
-                if m.disabled { disabled.push(pid.clone()); }
+                if m.disabled { disabled.push(m.id.clone()); }
                 log.push(format!("+ {title} {ver}"));
             }
             Err(e) => log.push(format!("! {title}: {e}")),
@@ -723,29 +537,12 @@ mod tests {
         assert_eq!(skipped, vec!["Handmade"], "files that aren't on Modrinth / CurseForge can't travel in a code");
         assert_eq!(sh.mods.len(), 3);
         let code = encode(&sh);
-        assert!(code.starts_with("ORB2-") && !code.contains(char::is_whitespace));
-        assert!(!code.contains('_'), "no underscores: chat apps eat them (Discord italics)");
+        assert!(code.starts_with("ORB1-") && !code.contains(char::is_whitespace));
         let back = decode(&code).unwrap();
-        // v2 codes carry only version ids for Modrinth mods; the project comes back from the version itself on import
-        assert_eq!((back.name.as_str(), back.mc.as_str(), back.loader.as_str(), back.lv.as_str()), (sh.name.as_str(), sh.mc.as_str(), sh.loader.as_str(), sh.lv.as_str()));
-        assert_eq!(back.mods.len(), 3);
-        assert!(back.mods.iter().any(|m| m.src == 'M' && m.id.is_empty() && m.version == "u1ocPkN7" && m.disabled && !m.explicit));
-        assert!(back.mods.iter().any(|m| m.src == 'M' && m.version == "Ab12Cd34" && m.explicit && !m.disabled));
+        assert_eq!(back, sh);
+        assert!(back.mods.iter().any(|m| m.id == "P7dR8mSH" && m.disabled && !m.explicit));
         assert!(back.mods.iter().any(|m| m.src == 'C' && m.id == "306612" && m.version == "4711"));
-        assert_eq!(decode(&format!("orbit://import/{code}\n")).unwrap().mods.len(), 3, "a pasted link works too");
-        assert_eq!(decode(&format!("Sure! Here you go:\n\n{code}\n\nenjoy :)\n")).unwrap().mods.len(), 3, "a code pasted out of a chat works too");
-        // chat-app damage: markdown wrappers stripped by the app, or left in the raw text; and the old-format '_' swapped for '+'
-        assert_eq!(decode(&format!("**{code}**")).unwrap().mods.len(), 3, "bold-wrapped code works");
-        assert_eq!(decode(&format!("_{code}_")).unwrap().mods.len(), 3, "italic-wrapped code works");
-        assert_eq!(decode(&format!("~{code}~ check it out")).unwrap().mods.len(), 3, "strike-wrapped code works");
-        assert_eq!(decode(&format!("here: {code}\u{200b} thanks!")).unwrap().mods.len(), 3, "invisible joiners ignored");
-        let old_code = encode_v1(&sh);
-        assert_eq!(decode(&format!("*{old_code}* enjoy")).unwrap(), sh, "an old code wrapped in markdown still works");
-        // older ORB1- codes still decode, and keep the project id they carry
-        let old = encode_v1(&sh);
-        assert!(old.starts_with("ORB1-"));
-        assert_eq!(decode(&old).unwrap(), sh);
-        assert!(code.len() < old.len(), "the new format should be the shorter of the two");
+        assert_eq!(decode(&format!("orbit://import/{code}\n")).unwrap(), sh, "a pasted link works too");
         let i = share_inspect(&code).unwrap();
         assert_eq!((i["mods"].as_i64(), i["curseforge"].as_i64(), i["name"].as_str()), (Some(3), Some(1), Some("Pack A")));
         let _ = std::fs::remove_dir_all(&tmp);
@@ -753,7 +550,7 @@ mod tests {
 
     #[test]
     fn share_code_rejects_junk_and_stays_small() {
-        for bad in ["", "hello", "ORB1-", "ORB1-!!!!", "ORB1-AAAA", "ORB2-AAAA", "ORB2-"] { assert!(decode(bad).is_err(), "{bad:?}"); }
+        for bad in ["", "hello", "ORB1-", "ORB1-!!!!", "ORB1-AAAA", "ORB2-AAAA"] { assert!(decode(bad).is_err(), "{bad:?}"); }
         // a pack of 150 mods stays a few KB at most
         let sh = Shared { name: "Big".into(), mc: "1.21.1".into(), loader: "neoforge".into(), lv: "21.1.77".into(),
             mods: (0u32..150).map(|i| ShareMod { src: 'M', id: format!("{:08x}", i.wrapping_mul(2654435761u32)), version: format!("{:08x}", i.wrapping_mul(40503u32)), ptype: "mod".into(), explicit: i % 3 == 0, disabled: false }).collect() };

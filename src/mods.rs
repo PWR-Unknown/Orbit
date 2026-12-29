@@ -38,10 +38,8 @@ impl Instance {
         self.state["mods"].as_object().unwrap_or_else(|| EMPTY.get_or_init(Map::new))
     }
     pub fn mods_mut(&mut self) -> &mut Map<String, Value> {
-        // Guarantee an object so as_object_mut always succeeds: a hand-edited or corrupt state file that made
-        // "mods" something else must not panic the whole mods feature.
-        if self.state["mods"].as_object().is_none() { self.state["mods"] = json!({}); }
-        self.state["mods"].as_object_mut().expect("mods is a JSON object after the check above")
+        if !self.state["mods"].is_object() { self.state["mods"] = json!({}); }
+        self.state["mods"].as_object_mut().unwrap()
     }
     /// The {mc, loader, ...} config; an error when the instance was never initialised.
     pub fn cfg(&self) -> Res<&Value> {
@@ -122,7 +120,7 @@ pub fn install_project_with(inst: &mut Instance, project: &str, forced: Option<&
         if i["version_id"] == version["id"] {
             log.push(format!("= {title} already up to date"));
             let e = i["explicit"].as_bool().unwrap_or(false) || explicit;
-            if let Some(entry) = inst.mods_mut().get_mut(&pid) { entry["explicit"] = json!(e); }
+            inst.mods_mut().get_mut(&pid).unwrap()["explicit"] = json!(e);
             return Ok(());
         }
     }
@@ -208,7 +206,7 @@ pub fn install_cf(inst: &mut Instance, mod_id: i64, explicit: bool, seen: &mut H
         if i["version_id"].as_str() == Some(&f["id"].to_string()) {
             log.push(format!("= {title} already up to date"));
             let e = i["explicit"].as_bool().unwrap_or(false) || explicit;
-            if let Some(entry) = inst.mods_mut().get_mut(&key) { entry["explicit"] = json!(e); }
+            inst.mods_mut().get_mut(&key).unwrap()["explicit"] = json!(e);
             return Ok(());
         }
     }
@@ -728,12 +726,11 @@ pub fn par_map<T: Sync, R: Send>(items: &[T], workers: usize, f: impl Fn(&T) -> 
                 let i = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 if i >= items.len() { break; }
                 let r = f(&items[i]);
-                // Poison-tolerant: one worker blowing up must not turn every other finished result into a panic.
-                out.lock().unwrap_or_else(|e| e.into_inner())[i] = Some(r);
+                out.lock().unwrap()[i] = Some(r);
             });
         }
     });
-    out.into_inner().unwrap_or_else(|e| e.into_inner()).into_iter().flatten().collect()
+    out.into_inner().unwrap().into_iter().map(|x| x.unwrap()).collect()
 }
 
 pub fn check_updates(inst: &Instance) -> Vec<Value> {
@@ -823,10 +820,9 @@ pub fn install_version(inst: &mut Instance, key: &str, version_id: &str, ptype: 
         let n = dest.join(&filename);
         let _ = std::fs::rename(&n, disabled_name(&n));
     }
-    if let Some(e) = inst.mods_mut().get_mut(key) {
-        e["version_id"] = json!(nid); e["version"] = json!(nver); e["filename"] = json!(filename);
-        if let Some(o) = e.as_object_mut() { o.remove("relpath"); }
-    }
+    let e = inst.mods_mut().get_mut(key).unwrap();
+    e["version_id"] = json!(nid); e["version"] = json!(nver); e["filename"] = json!(filename);
+    e.as_object_mut().unwrap().remove("relpath");
     inst.save()?;
     log.push(format!("~ {} {nver}", st(&m, "title")));
     Ok(())
@@ -877,7 +873,7 @@ pub fn cmd_remove(inst: &mut Instance, names: &[String], log: &mut Log) -> Res<(
     for name in names {
         let found = inst.mods().iter().find(|(k, m)| *k == name || m["slug"].as_str() == Some(name)).map(|(k, _)| k.clone());
         let Some(k) = found else { log.push(format!("! '{name}' is not installed")); continue };
-        let Some(m) = inst.mods_mut().remove(&k) else { continue };
+        let m = inst.mods_mut().remove(&k).unwrap();
         let p = content_path(inst, &m);
         let _ = std::fs::remove_file(&p);
         let _ = std::fs::remove_file(disabled_name(&p));

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orbit</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'"><style id="pop">
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orbit</title><style id="pop">
 html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;display:block!important;user-select:none;cursor:default;scrollbar-width:none!important;background:var(--card2,#16181c)!important;color:var(--head,#ecf9fb)!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important}
 #w{box-sizing:border-box!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:18px!important;width:100%!important;height:100%!important;padding:0 24px!important;overflow:hidden!important;border:1px solid rgba(128,128,128,.35);font:600 15px/1.3 Inter,"Segoe UI",system-ui,sans-serif}
@@ -8,7 +8,6 @@ body.still #w svg,body.done #w svg{animation:none}
 #w main{flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important}
 #t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 12px!important}
 #bar{height:5px;border-radius:3px;background:var(--line,#4a4f57);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--green,#1bd96a);border-radius:3px;transition:width .25s linear}
-:root[data-theme="light"]{--card2:#f4f5f7;--head:#16181c;--line:#c9ced6}
 </style></head><body>
 <div id="w"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M24 3 42.2 13.5v21L24 45 5.8 34.5v-21Zm0 9.5-9.9 5.7v11.6l9.9 5.7 9.9-5.7V18.2Z"/></svg>
 <main><div id="t">Loading</div><div id="bar"><i></i></div></main></div>
@@ -16,21 +15,6 @@ body.still #w svg,body.done #w svg{animation:none}
 const T="__TOKEN__",RUN="__RUN__",$=s=>document.querySelector(s);
 const get=p=>fetch(p,{headers:{"X-Token":T}}).then(r=>r.json());
 const quit=()=>{try{window.ipc.postMessage("close")}catch(e){}};
-const applyTheme=(th,acc)=>{
-  const R=document.documentElement,hex=v=>/^#[0-9a-f]{6}$/i.test(v||"");
-  if(!th||th==="dark")th="oled";
-  if(th==="system")th=matchMedia("(prefers-color-scheme: light)").matches?"light":"oled";
-  R.dataset.theme=th;
-  if(hex(acc))R.style.setProperty("--green",acc);
-};
-window.__setUpdate=u=>{
-  if(u.theme!==undefined)applyTheme(u.theme,u.accent);
-  if(u.text!==undefined)$("#t").textContent=u.text;
-  if(u.pct!==undefined)$("#bar i").style.width=(Math.max(0,Math.min(1,u.pct))*100).toFixed(1)+"%";
-  if(u.error){$("#t").style.color="#ff5c5c";$("#bar i").style.background="#ff5c5c";document.body.classList.add("still")}
-  if(u.done)document.body.classList.add("done");
-};
-if(T!=="__UPDATER__"){
 let t0=Date.now(),exp=12,p=0,name="",fin=false,miss=0;
 /* look: borrow Orbit's own stylesheet and theme, so the card and the bar's accent colour match the app exactly */
 (async()=>{try{
@@ -60,5 +44,4 @@ async function tick(){
   }catch(e){if(++miss>=5)quit()}
 }
 setInterval(tick,500);tick();setTimeout(quit,10*60*1000);
-}
 </script></body></html>
