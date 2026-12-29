@@ -69,11 +69,26 @@ fn norm_hash(h: &str) -> Option<String> {
     (h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit())).then_some(h)
 }
 
+/// Update traffic must stay encrypted: a manifest, a source or an asset URL that isn't https is refused,
+/// because over plain http a man in the middle can swap the download for whatever they like (and without
+/// a checksum nobody would ever notice). Only --allow-insecure, passed deliberately, gets past the check below.
+fn https_url(url: &str) -> bool { url.starts_with("https://") }
+
+/// The gate every release has to pass before Orbit will install it: there must be a checksum to verify
+/// against, unless the user explicitly said they accept an unverified update for this run.
+fn require_checksum(rel: &Release, allow_insecure: bool) -> Res<()> {
+    if rel.sha256.is_none() && !allow_insecure {
+        return Err(format!("Orbit v{} doesn't publish a checksum, so the download can't be verified and Orbit refused to install it. Publish a sha256 (a `{name}.sha256` asset or a \"sha256\" field in the manifest), or run the updater with --allow-insecure if you really mean to.", rel.version, name = rel.name));
+    }
+    Ok(())
+}
+
 /// A manifest: {"version": "0.3.0", "notes": "...", "assets": {"windows": {"url", "sha256"}, "linux": {...}}}
 fn release_from_manifest(m: &Value, platform: &str) -> Res<Release> {
     let version = m["version"].as_str().ok_or("The update manifest has no \"version\".")?.to_string();
     let a = &m["assets"][platform];
     let url = a["url"].as_str().ok_or_else(|| format!("The update manifest has no download for {platform}."))?.to_string();
+    if !https_url(&url) { return Err(format!("The update manifest's download for {platform} is not an https URL, so it can't be trusted: {url}")); }
     let name = url.split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").to_string();
     Ok(Release { version, notes: m["notes"].as_str().unwrap_or("").to_string(), url, name, sha256: a["sha256"].as_str().and_then(norm_hash) })
 }
@@ -89,35 +104,53 @@ fn release_from_github(r: &Value, platform: &str) -> Res<Release> {
     let side = assets.iter().find(|a| a["name"].as_str() == Some(&format!("{name}.sha256"))).and_then(|a| a["browser_download_url"].as_str()).map(String::from);
     let sha256 = pick["digest"].as_str().and_then(norm_hash)
         .or_else(|| side.and_then(|u| agent().get(&u).call().ok()?.into_string().ok()).and_then(|t| norm_hash(&t)));
-    Ok(Release { version, notes: r["body"].as_str().unwrap_or("").to_string(), url: pick["browser_download_url"].as_str().unwrap_or("").to_string(), name, sha256 })
+    let url = pick["browser_download_url"].as_str().unwrap_or("").to_string();
+    if !https_url(&url) { return Err(format!("The release's download URL is not https, so it can't be trusted: {url}")); }
+    Ok(Release { version, notes: r["body"].as_str().unwrap_or("").to_string(), url, name, sha256 })
 }
 
 fn latest(source: &str) -> Res<Release> {
     if let Some(repo) = source.strip_prefix("github:") {
         let j = get_json(&format!("https://api.github.com/repos/{}/releases/latest", repo.trim_matches('/')))?;
         release_from_github(&j, PLATFORM)
-    } else {
+    } else if https_url(source) {
         release_from_manifest(&get_json(source)?, PLATFORM)
+    } else {
+        Err(format!("The update source must be `github:owner/repo` or an https:// manifest URL; refusing: {source}"))
     }
 }
 
 // ---------- files ----------
 
 fn download(url: &str, dest: &Path, show: bool) -> Res<String> {
+    download_with(url, dest, |got, total| {
+        if show && total > 0 {
+            let pct = got * 100 / total;
+            print!("\r  {pct}%");
+            let _ = std::io::stdout().flush();
+        }
+    }).map(|h| { if show { println!("\r  100%"); } h })
+}
+
+fn download_with<F: FnMut(u64, u64)>(url: &str, dest: &Path, mut on_prog: F) -> Res<String> {
     let resp = agent().get(url).call().map_err(|e| format!("Download failed: {e}"))?;
     let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
     let mut r = resp.into_reader();
     let mut f = std::fs::File::create(dest).map_err(|e| format!("Can't write {}: {e}", dest.display()))?;
-    let (mut h, mut buf, mut got, mut last) = (Sha256::new(), vec![0u8; 64 * 1024], 0u64, 0u64);
+    let (mut h, mut buf, mut got) = (Sha256::new(), vec![0u8; 64 * 1024], 0u64);
+    let mut last_emit = std::time::Instant::now();
     loop {
         let n = r.read(&mut buf).map_err(|e| format!("Download interrupted: {e}"))?;
         if n == 0 { break; }
         h.update(&buf[..n]);
         f.write_all(&buf[..n]).map_err(|e| e.to_string())?;
         got += n as u64;
-        if show && total > 0 && got * 100 / total >= last + 10 { last = got * 100 / total; print!("\r  {last}%"); let _ = std::io::stdout().flush(); }
+        if last_emit.elapsed() >= Duration::from_millis(80) {
+            on_prog(got, total);
+            last_emit = std::time::Instant::now();
+        }
     }
-    if show { println!("\r  100%"); }
+    on_prog(got, total);
     Ok(hex::encode(h.finalize()))
 }
 
@@ -224,18 +257,20 @@ fn source(arg: Option<String>, here: &Path) -> Res<String> {
         .ok_or_else(|| "No update source is set, so there is nowhere to look for new versions.\nCreate a file named updater.json next to orbit-updater containing {\"source\": \"github:owner/repo\"} (or the URL of a manifest.json), or run orbit-updater --source github:owner/repo.".to_string())
 }
 
-struct Opts { check: bool, yes: bool, launch: bool, json: bool, dir: Option<PathBuf>, source: Option<String>, pid: Option<u32> }
+struct Opts { check: bool, yes: bool, launch: bool, json: bool, gui: bool, allow_insecure: bool, dir: Option<PathBuf>, source: Option<String>, pid: Option<u32>, theme: Option<String>, accent: Option<String> }
 
 fn parse_args(a: &[String]) -> Res<Opts> {
-    let mut o = Opts { check: false, yes: false, launch: true, json: false, dir: None, source: None, pid: None };
+    let mut o = Opts { check: false, yes: false, launch: true, json: false, gui: false, allow_insecure: false, dir: None, source: None, pid: None, theme: None, accent: None };
     let mut it = a.iter();
     while let Some(arg) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{arg} needs a value."));
         match arg.as_str() {
             "--check" => o.check = true, "--json" => o.json = true, "--yes" | "-y" => o.yes = true, "--no-launch" => o.launch = false,
+            "--gui" => o.gui = true, "--allow-insecure" => o.allow_insecure = true,
             "--dir" => o.dir = Some(PathBuf::from(val()?)), "--source" => o.source = Some(val()?),
             "--wait-pid" => o.pid = val()?.parse().ok(),
-            "--help" | "-h" => return Err("usage: orbit-updater [--check] [--json] [--yes] [--no-launch] [--dir <folder>] [--source github:owner/repo|<manifest url>] [--wait-pid <pid>]".into()),
+            "--theme" => o.theme = Some(val()?), "--accent" => o.accent = Some(val()?),
+            "--help" | "-h" => return Err("usage: orbit-updater [--check] [--json] [--yes] [--no-launch] [--gui] [--dir <folder>] [--source github:owner/repo|<manifest url>] [--wait-pid <pid>] [--theme <theme>] [--accent <hex>] [--allow-insecure]".into()),
             x => return Err(format!("Unknown option {x}. Try --help.")),
         }
     }
@@ -252,14 +287,15 @@ fn run() -> Res<i32> {
     if let (Err(e), Some(_)) = (&r, o.pid) {
         let dir = o.dir.clone().unwrap_or_else(here);
         let _ = std::fs::write(dir.join(ERROR_FILE), e);
-        if o.launch { start_orbit(&dir); }
+        if o.launch { start_orbit(&dir, false); }
     }
     r
 }
 
-fn start_orbit(dir: &Path) -> bool {
+fn start_orbit(dir: &Path, updated: bool) -> bool {
     let mut c = std::process::Command::new(dir.join(EXE));
     c.current_dir(dir);
+    if updated { c.arg("--updated"); }
     #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x00000008 | 0x00000200); }
     c.spawn().is_ok()
 }
@@ -285,6 +321,7 @@ fn run_with(o: &Opts) -> Res<i32> {
     if !is_newer(&rel.version, &current) { println!("Orbit is up to date."); return Ok(0); }
     if !rel.notes.trim().is_empty() { println!("\n{}\n", rel.notes.trim().lines().take(15).collect::<Vec<_>>().join("\n")); }
     if o.check { println!("An update is available."); return Ok(10); }
+    require_checksum(&rel, o.allow_insecure)?;
     if !o.yes {
         print!("Update Orbit {current} -> {}? [y/N] ", rel.version.trim_start_matches('v'));
         let _ = std::io::stdout().flush();
@@ -300,7 +337,7 @@ fn run_with(o: &Opts) -> Res<i32> {
     let verdict = match &rel.sha256 {
         Some(want) if *want != got => { let _ = std::fs::remove_file(&tmp); return Err("The download's checksum doesn't match, so it was thrown away. Nothing was changed.".into()); }
         Some(_) => "checksum OK",
-        None => "no checksum published, skipping the check",
+        None => "no checksum published; installing anyway because --allow-insecure was given",
     };
     println!("Verified ({verdict}).");
     let files = payload(&tmp, &rel.name);
@@ -330,15 +367,174 @@ fn run_with(o: &Opts) -> Res<i32> {
     println!("Updated to {}. The previous version is kept as {EXE}.old.", rel.version.trim_start_matches('v'));
     let _ = std::fs::write(dir.join(VERSION_FILE), rel.version.trim_start_matches(['v', 'V']));
     if o.launch && !still_open {
-        if !start_orbit(&dir) { println!("Couldn't start Orbit automatically; open it from the Start menu / your launcher."); }
+        if !start_orbit(&dir, true) { println!("Couldn't start Orbit automatically; open it from the Start menu / your launcher."); }
     }
     Ok(0)
 }
 
+#[cfg(feature = "gui")]
+#[derive(Debug)]
+enum GuiMsg {
+    State { text: String, pct: f64, error: bool, done: bool },
+    Close,
+}
+
+#[cfg(feature = "gui")]
+fn run_gui(o: Opts) -> i32 {
+    use tao::dpi::LogicalSize;
+    use tao::event::{Event, WindowEvent};
+    use tao::event_loop::{ControlFlow, EventLoopBuilder};
+    use tao::window::WindowBuilder;
+    use wry::WebViewBuilder;
+
+    let el = EventLoopBuilder::<GuiMsg>::with_user_event().build();
+    let proxy = el.create_proxy();
+    let (w, h) = (400.0, 108.0);
+    let mut wb = WindowBuilder::new()
+        .with_title("Orbit")
+        .with_decorations(false)
+        .with_resizable(false)
+        .with_always_on_top(true)
+        .with_inner_size(LogicalSize::new(w, h));
+    if let Some(m) = el.primary_monitor() {
+        let (sf, s, p) = (m.scale_factor(), m.size(), m.position());
+        wb = wb.with_position(tao::dpi::PhysicalPosition::new(
+            p.x as f64 + (s.width as f64 - w * sf) / 2.0,
+            p.y as f64 + (s.height as f64 - h * sf) / 2.0,
+        ));
+    }
+    let window = match wb.build(&el) {
+        Ok(win) => win,
+        Err(_) => return run().unwrap_or(2),
+    };
+    let html = include_str!("../../ui/popup.html").replace("__TOKEN__", "__UPDATER__");
+    let theme = o.theme.clone().unwrap_or_else(|| "oled".to_string());
+    let accent = o.accent.clone().unwrap_or_default();
+    let init_js = format!(
+        "window.__setUpdate({{theme:{},accent:{},text:\"Checking for updates...\",pct:0}});",
+        serde_json::to_string(&theme).unwrap_or_else(|_| "\"oled\"".into()),
+        serde_json::to_string(&accent).unwrap_or_else(|_| "\"\"".into()),
+    );
+    let close_proxy = proxy.clone();
+    let builder = WebViewBuilder::new()
+        .with_html(html)
+        .with_initialization_script(&init_js)
+        .with_background_color((22, 24, 28, 255))
+        .with_ipc_handler(move |_| { let _ = close_proxy.send_event(GuiMsg::Close); });
+    #[cfg(not(target_os = "linux"))]
+    let webview = match builder.build(&window) { Ok(wv) => wv, Err(_) => return run().unwrap_or(2) };
+    #[cfg(target_os = "linux")]
+    let webview = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        match window.default_vbox().and_then(|vb| builder.build_gtk(vb).ok()) { Some(wv) => wv, None => return run().unwrap_or(2) }
+    };
+
+    std::thread::spawn(move || {
+        let send = |text: String, pct: f64, error: bool, done: bool| {
+            let _ = proxy.send_event(GuiMsg::State { text, pct, error, done });
+        };
+        let res = (|| -> Res {
+            let here = here();
+            let dir = o.dir.clone().unwrap_or_else(|| here.clone());
+            let exe = dir.join(EXE);
+            let src = source(o.source.clone(), &here)?;
+            let current = if exe.is_file() { installed_version(&exe, &dir) } else { "0.0.0".to_string() };
+            let rel = latest(&src)?;
+            require_checksum(&rel, o.allow_insecure)?;
+            if !is_newer(&rel.version, &current) {
+                send("Orbit is up to date".into(), 1.0, false, true);
+                std::thread::sleep(Duration::from_millis(900));
+                return Ok(());
+            }
+            let ver = rel.version.trim_start_matches(['v', 'V']);
+            send(format!("Downloading v{ver}..."), 0.0, false, false);
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            let tmp = dir.join(format!(".orbit-update-{:08x}", std::process::id()));
+            let _ = std::fs::remove_file(&tmp);
+            let got = download_with(&rel.url, &tmp, |got, total| {
+                let got_mb = got as f64 / (1024.0 * 1024.0);
+                if total > 0 {
+                    let tot_mb = total as f64 / (1024.0 * 1024.0);
+                    let pct = (got as f64 / total as f64).clamp(0.0, 1.0);
+                    send(format!("Downloading v{ver}... ({:.0}% \u{2022} {got_mb:.1} / {tot_mb:.1} MB)", pct * 100.0), pct, false, false);
+                } else {
+                    send(format!("Downloading v{ver}... ({got_mb:.1} MB)"), 0.5, false, false);
+                }
+            }).map_err(|e| { let _ = std::fs::remove_file(&tmp); e })?;
+            if let Some(want) = &rel.sha256 {
+                if *want != got {
+                    let _ = std::fs::remove_file(&tmp);
+                    return Err("Checksum mismatch; update aborted.".into());
+                }
+            }
+            let files = payload(&tmp, &rel.name);
+            let _ = std::fs::remove_file(&tmp);
+            let files = files?;
+
+            send("Restarting to apply update...".into(), 1.0, false, false);
+            if let Some(p) = o.pid { wait_for_exit(p); }
+            if exe.is_file() {
+                for _ in 0..60 {
+                    if running_orbit(&exe).is_empty() { break; }
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            }
+            let mut undo = vec![];
+            for (name, bytes) in &files {
+                match replace(&dir, name, bytes) {
+                    Ok(u) => undo.extend(u),
+                    Err(e) => {
+                        for (t, old) in undo.iter().rev() { let _ = std::fs::remove_file(t); let _ = std::fs::rename(old, t); }
+                        return Err(e);
+                    }
+                }
+            }
+            let _ = std::fs::write(dir.join(VERSION_FILE), ver);
+            send("Orbit updated".into(), 1.0, false, true);
+            std::thread::sleep(Duration::from_millis(800));
+            if o.launch { start_orbit(&dir, true); }
+            Ok(())
+        })();
+        if let Err(e) = res {
+            let dir = o.dir.clone().unwrap_or_else(here);
+            let _ = std::fs::write(dir.join(ERROR_FILE), &e);
+            send(e, 1.0, true, false);
+            std::thread::sleep(Duration::from_millis(3500));
+            if o.launch { start_orbit(&dir, false); }
+        }
+        let _ = proxy.send_event(GuiMsg::Close);
+    });
+
+    el.run(move |event, _, flow| {
+        *flow = ControlFlow::Wait;
+        match event {
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
+            Event::UserEvent(GuiMsg::Close) => *flow = ControlFlow::Exit,
+            Event::UserEvent(GuiMsg::State { text, pct, error, done }) => {
+                let js = format!(
+                    "window.__setUpdate({{text:{},pct:{},error:{},done:{}}});",
+                    serde_json::to_string(&text).unwrap_or_else(|_| "\"\"".into()),
+                    pct, error, done
+                );
+                let _ = webview.evaluate_script(&js);
+            }
+            _ => {}
+        }
+    });
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    #[cfg(feature = "gui")]
+    if args.iter().any(|a| a == "--gui") {
+        if let Ok(o) = parse_args(&args) {
+            std::process::exit(run_gui(o));
+        }
+    }
     // Started from the Start Menu, Windows closes the console the moment we finish, which hides every message.
-    let pause = cfg!(windows) && !std::env::args().any(|a| matches!(a.as_str(), "--yes" | "-y" | "--check" | "--json"));
-    let json = std::env::args().any(|a| a == "--json");
+    let pause = cfg!(windows) && !args.iter().any(|a| matches!(a.as_str(), "--yes" | "-y" | "--check" | "--json" | "--gui"));
+    let json = args.iter().any(|a| a == "--json");
     let code = match run() {
         Ok(c) => c,
         Err(e) if json => { println!("{}", serde_json::json!({"error": e})); 2 }

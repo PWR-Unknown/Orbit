@@ -326,7 +326,7 @@ fn settings(r: &Req) -> Res {
         "fullscreen": on("fullscreen"), "width": store::window_width(&st), "height": store::window_height(&st),
         "hook_pre": g("hook_pre"), "hook_wrapper": g("hook_wrapper"), "hook_post": g("hook_post"),
         "sync_options": on("sync_options"), "sync_servers": on("sync_servers"), "sync_packs": on("sync_packs"),
-        "auto_deps": servers::auto_deps(), "auto_update": on("auto_update"), "trash_days": safety::trash_days(),
+        "auto_deps": servers::auto_deps(), "auto_update": st.get("auto_update").and_then(|v| v.as_bool()).unwrap_or(true), "trash_days": safety::trash_days(),
         "discord_presence": on("discord_presence"), "discord_hide_names": on("discord_hide_names"), "discord_ready": crate::discord::configured(), "discord_status": crate::discord::status(),
         "tl_dir": store::tl_root().to_string_lossy(), "tl_default": store::default_mc_dir().to_string_lossy(),
         "tl_is_default": g("tlauncher_dir").is_empty(), "is_default": g("instances_dir").is_empty(),
@@ -1186,7 +1186,12 @@ fn update_info() -> Res {
         if let Ok(t) = std::fs::read_to_string(&f) { if !t.trim().is_empty() { last_error = json!(t.trim()); } }
         let _ = std::fs::remove_file(&f);
     }
-    Ok(json!({"version": env!("CARGO_PKG_VERSION"), "updater": updater_path().is_some(), "last_error": last_error}))
+    Ok(json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "updater": updater_path().is_some(),
+        "last_error": last_error,
+        "just_updated": crate::UPDATED_LAUNCH.swap(false, std::sync::atomic::Ordering::SeqCst)
+    }))
 }
 
 /// Runs `orbit-updater --check --json` and returns {current, latest, available, notes}.
@@ -1215,8 +1220,13 @@ fn update_check() -> Res {
 /// The updater downloads, verifies the checksum, swaps the files (keeping .old backups) and starts the new Orbit.
 fn update_install() -> Res {
     let up = updater_path().ok_or(NO_UPDATER)?;
+    let st = store::settings();
+    let theme = st.get("theme").and_then(|v| v.as_str()).unwrap_or("oled");
+    let accent = st.get("accent").and_then(|v| v.as_str()).unwrap_or("");
     let mut c = std::process::Command::new(&up);
-    c.arg("--yes").arg("--wait-pid").arg(std::process::id().to_string()).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    c.arg("--yes").arg("--gui").arg("--theme").arg(theme).arg("--wait-pid").arg(std::process::id().to_string());
+    if !accent.is_empty() { c.arg("--accent").arg(accent); }
+    c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x08000000 | 0x00000200); }   // no console, own process group
     #[cfg(unix)] { use std::os::unix::process::CommandExt; c.process_group(0); }
     c.spawn().map_err(|e| format!("Couldn't start the updater: {e}"))?;
@@ -1383,11 +1393,74 @@ pub fn route(r: &Req) -> Result<Out, String> {
                 return j(Ok(json!({"code": code, "mods": sh.mods.len(), "skipped": skipped, "name": sh.name})));
             }
             "shortcut" if m == "POST" => return j(extras::create_shortcut(&store::load_inst(iid)?, s(b, "place"))),
+            "optimize" if m == "POST" => return j(instance_optimize(iid)),
             _ => {}
         }
         return instance_action(r, iid, act);
     }
     Err("not found".into())
+}
+
+fn instance_optimize(iid: &str) -> Res {
+    let mut inst = store::load_inst(iid)?;
+    let mods_dir = inst.root.join("mods");
+    let mut hashes: Vec<(String, PathBuf)> = vec![];
+    if let Ok(rd) = std::fs::read_dir(&mods_dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            if p.is_file() && (name.ends_with(".jar") || name.ends_with(".jar.disabled")) {
+                if let Ok(bytes) = std::fs::read(&p) {
+                    use sha1::{Digest, Sha1};
+                    let h = hex::encode(Sha1::digest(&bytes));
+                    hashes.push((h, p));
+                }
+            }
+        }
+    }
+    let mut removed = 0usize;
+    if !hashes.is_empty() {
+        let mut pid_to_paths: std::collections::HashMap<String, Vec<PathBuf>> = std::collections::HashMap::new();
+        for chunk in hashes.chunks(100) {
+            let hs: Vec<&str> = chunk.iter().map(|(h, _)| h.as_str()).collect();
+            if let Ok(v) = mods::api_post("/version_files", &json!({"hashes": hs, "algorithm": "sha1"})) {
+                if let Some(obj) = v.as_object() {
+                    for (h, path) in chunk {
+                        if let Some(pid) = obj.get(h).and_then(|x| x["project_id"].as_str()) {
+                            pid_to_paths.entry(pid.to_string()).or_default().push(path.clone());
+                        }
+                    }
+                }
+            }
+        }
+        if !pid_to_paths.is_empty() {
+            let pids: Vec<String> = pid_to_paths.keys().cloned().collect();
+            for chunk in pids.chunks(100) {
+                let ids_json = serde_json::to_string(chunk).unwrap_or_default();
+                if let Ok(arr) = mods::api_get("/projects", &[("ids", ids_json)]) {
+                    for proj in arr.as_array().into_iter().flatten() {
+                        let pid = proj["id"].as_str().unwrap_or("");
+                        let is_opt = proj["categories"].as_array().into_iter().flatten()
+                            .chain(proj["additional_categories"].as_array().into_iter().flatten())
+                            .any(|c| c.as_str().map(|s| s.eq_ignore_ascii_case("optimization")).unwrap_or(false));
+                        if is_opt {
+                            if let Some(paths) = pid_to_paths.get(pid) {
+                                for p in paths {
+                                    if std::fs::remove_file(p).is_ok() { removed += 1; }
+                                }
+                            }
+                            inst.mods_mut().remove(pid);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut opt = Value::Null;
+    let (log, _) = run_job(&None, |log| { opt = optimization::apply(&mut inst, log); Ok(()) });
+    inst.state["config"]["optimized"] = json!(true);
+    inst.save()?;
+    Ok(json!({"ok": true, "removed": removed, "optimization": opt, "log": log}))
 }
 
 /// Settings > Storage / the Profiles menu: save, apply and delete named sets of enabled mods.
@@ -1443,7 +1516,7 @@ static STAGED_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 /// "Install updates automatically": the page found an update and asks to apply it when Orbit is closed.
 fn update_stage() -> Res {
     updater_path().ok_or(NO_UPDATER)?;
-    if store::settings().get("auto_update").and_then(|v| v.as_bool()) != Some(true) { return Err("Automatic updates are off.".into()); }
+    if store::settings().get("auto_update").and_then(|v| v.as_bool()) == Some(false) { return Err("Automatic updates are off (Settings \u{2192} About to turn them back on).".into()); }
     STAGED_UPDATE.store(true, std::sync::atomic::Ordering::SeqCst);
     Ok(json!({"ok": true}))
 }
@@ -1452,7 +1525,7 @@ fn update_stage() -> Res {
 /// swaps the files and leaves Orbit closed (`--no-launch`). Nothing happens unless the setting is still on.
 pub fn run_staged_update() {
     if !STAGED_UPDATE.swap(false, std::sync::atomic::Ordering::SeqCst) { return; }
-    if store::settings().get("auto_update").and_then(|v| v.as_bool()) != Some(true) { return; }
+    if store::settings().get("auto_update").and_then(|v| v.as_bool()) == Some(false) { return; }        // opt-out: updates install unless the user turned it off
     let Some(up) = updater_path() else { return };
     let mut c = std::process::Command::new(&up);
     c.args(["--yes", "--no-launch", "--wait-pid"]).arg(std::process::id().to_string()).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());

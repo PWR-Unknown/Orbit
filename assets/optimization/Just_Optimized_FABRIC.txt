@@ -8,37 +8,30 @@ fabric-loader = 0.20.1
 minecraft = 26.4
 
 [mods]
-BadOptimizations
-Better Render Distance
-ImmediatelyFast
-Ixeris
-Resourceful Config
-ScalableLux
-STFU
-AsyncLogger
-Better Block Entities
-Better Biome Blend
-C2ME
-Cloth Config
-Entity Culling
-Fabric API
-Fabric Language Kotlin
-FastQuit
-FerriteCore
-Fzzy Config
-Krypton
-Language Reload
-Lithium
-ModernFix
-Mod Menu
+yacl
+ZConfig
 More Culling
-Particle Core
-Placeholder API
-Reese's Sodium Options
-Sodium Extra
+ImmediatelyFast
+Cloth Config API
 Sodium
-VMP
-YACL
-zconfig
-# Not an optimization: the Skin Restorer mod by Lionarius (not SkinsRestorer), for showing your own skin. Last, so it never wins a conflict.
-Skin Restorer
+Reese's Sodium Options
+Almanac
+Fabric Language Kotlin
+entityculling
+Better Block Entities
+Fast Noise
+Fabric API
+Sodium Extra
+Particle Core
+Stfu
+Concurrent Chunk Management Engine (Fabric)
+Clumps
+Text Placeholder API
+Krypton
+BadOptimizations
+Lithium
+Fzzy Config
+Mod Menu
+FerriteCore
+Let Me Despawn
+Async Logger
