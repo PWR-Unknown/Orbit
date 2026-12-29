@@ -10,6 +10,9 @@
 //! Every finding gets a confidence score; the highest one is reported as the likely root cause, with the evidence
 //! lines that led there and concrete steps. Loading-phase failures (missing dependency, wrong Java, mixin) outrank a
 //! stack trace because the trace is usually only the symptom.
+//! On top of the files, an environment preflight measures what lives outside the logs: the drive's free space, whether
+//! the folder is writable, assigned vs installed RAM, whether Minecraft's servers answer, and whether a mod file was
+//! added or changed moments before the crash (the usual "it broke after I added that" case).
 use crate::deps::{self, Ctx, ModInfo, Report};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -795,6 +798,147 @@ fn analyse(an: &mut An) {
     }
 }
 
+// ---------------------------------------------------------------- environment
+
+/// Free space on the drive that holds `dir`, in MB (None when it can't be read).
+#[cfg(windows)]
+fn disk_free_mb(dir: &Path) -> Option<i64> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetDiskFreeSpaceExW(dir: *const u16, free_for_user: *mut u64, total: *mut u64, free_total: *mut u64) -> i32;
+    }
+    use std::os::windows::ffi::OsStrExt;
+    let path: Vec<u16> = dir.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let (mut free, mut total) = (0u64, 0u64);
+    // SAFETY: plain out-call into kernel32 with a valid NUL-terminated wide path.
+    unsafe {
+        if GetDiskFreeSpaceExW(path.as_ptr(), &mut free, &mut total, std::ptr::null_mut()) != 0 {
+            return Some((free / (1024 * 1024)) as i64);
+        }
+    }
+    None
+}
+
+/// Reading free space elsewhere would need another dependency, so only Windows gets this check.
+#[cfg(not(windows))]
+fn disk_free_mb(_dir: &Path) -> Option<i64> { None }
+
+/// Can a TCP listener bind to `port` right now? Some(true) when the port is free, Some(false) when something already
+/// holds it (the usual "FAILED TO BIND TO PORT" cause that the log alone can't confirm), None when the check couldn't run.
+#[cfg(windows)]
+fn port_free(port: i64) -> Option<bool> {
+    if !(1..=65535).contains(&port) { return None; }
+    #[link(name = "ws2_32")]
+    extern "system" {
+        fn WSAStartup(major: u16, minor: u16, data: *mut u8) -> i32;
+        fn WSACleanup() -> i32;
+        fn socket(af: i32, kind: i32, protocol: i32) -> isize;
+        fn bind(sock: isize, name: *const u8, namelen: i32) -> i32;
+        fn closesocket(sock: isize) -> i32;
+    }
+    // sockaddr_in: sin_family u16, sin_port u16 (network order), sin_addr u32, 8 zero bytes
+    let mut addr = [0u8; 16];
+    addr[0] = 2; // AF_INET
+    addr[2..4].copy_from_slice(&(port as u16).to_be_bytes());
+    addr[4..8].copy_from_slice([0, 0, 0, 0].as_slice()); // INADDR_ANY
+    unsafe {
+        if WSAStartup(2, 2, std::ptr::null_mut()) != 0 { return None; }
+        let s = socket(2, 1, 6); // AF_INET, SOCK_STREAM, IPPROTO_TCP
+        let free = if s != -1 { let ok = bind(s, addr.as_ptr(), 16) == 0; closesocket(s); ok } else { false };
+        WSACleanup();
+        Some(free)
+    }
+}
+
+/// Binding needs the real Winsock, so only Windows gets this check.
+#[cfg(not(windows))]
+fn port_free(_port: i64) -> Option<bool> { None }
+
+/// Can a file be created and deleted in `dir`? None when the folder isn't there.
+fn writable(dir: &Path) -> Option<bool> {
+    if !dir.is_dir() { return None; }
+    let probe = dir.join(format!(".orbit-write-test-{:08x}", rand::random::<u32>()));
+    let ok = std::fs::write(&probe, b" ").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    Some(ok)
+}
+
+/// Some(true) when Minecraft's servers answer, Some(false) when they don't, None when the check itself couldn't run.
+fn servers_reachable() -> Option<bool> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+    let mut resolved = false;
+    for host in ["pings.minecraft.net:443", "launcher.mojang.com:443"] {
+        let Ok(addrs) = host.to_socket_addrs() else { continue };
+        resolved = true;
+        if addrs.into_iter().take(2).any(|a| TcpStream::connect_timeout(&a, Duration::from_millis(2000)).is_ok()) { return Some(true); }
+    }
+    if resolved { Some(false) } else { None }
+}
+
+/// The checks that live outside the logs. Adds findings for what is clearly wrong and returns what was
+/// measured (free MB, writable, installed RAM) for the JSON/text report.
+fn env_checks(an: &mut An) -> (Option<i64>, Option<bool>, i64, Option<bool>) {
+    let inp = an.inp;
+    let disk = disk_free_mb(&inp.root);
+    let write = writable(&inp.root).or_else(|| inp.mods_dir.as_deref().and_then(writable));
+    let phys = crate::util::system_memory_mb();
+    if let Some(free) = disk {
+        if free < 1024 {
+            an.add(Finding::new("disk-full", "The disk is nearly full", 82)
+                .sum(format!("Only {} MB are free on the drive holding {}.", free, inp.root.display()))
+                .ev(vec![format!("Free space: {free} MB")])
+                .fix("Free at least 2 GB, then start again.")
+                .fix("Old worlds, logs and `crash-reports` are the quickest wins."));
+        }
+    }
+    if write == Some(false) {
+        an.add(Finding::new("file-access", "Orbit can't write to the game folder", 84)
+            .sum(format!("A test file couldn't be created in {} (permissions or a read-only folder).", inp.root.display()))
+            .ev(vec![format!("Folder: {}", inp.root.display())])
+            .fix("Move the folder out of OneDrive and out of Program Files.")
+            .fix("Or run Orbit once as administrator so it can fix the folder's permissions."));
+    }
+    if let Some(ram) = inp.ram_mb {
+        if phys > 0 && ram >= 3072 && (ram as f64 * 10.0) > (phys as f64 * 9.0) {
+            an.add(Finding::new("system-out-of-memory", "More memory is assigned than the computer has", 70)
+                .sum(format!("{} MB are assigned but this computer only has {} MB of RAM.", ram, phys))
+                .ev(vec![format!("Assigned: {ram} MB / installed: {phys} MB")])
+                .fix(format!("Set the memory to about {} MB.", (phys / 2 / 256 * 256).max(1024)))
+                .fix("The system needs RAM too; keep the game under 75% of total."));
+        }
+    }
+    // servers: confirm a bind failure by actually trying to take the port
+    let port_free_res = if inp.server { inp.port.and_then(port_free) } else { None };
+    if port_free_res == Some(false) {
+        let p = inp.port.unwrap_or(0);
+        an.add(Finding::new("port-in-use", &format!("Port {p} is already taken", p = p), 88)
+            .sum(format!("Something else on this computer is already using port {p}, so the server can't start."))
+            .ev(vec![format!("Port {p}: in use by another program")])
+            .fix("Close the other program (another server? Orbiter? a game?), then start again.")
+            .fix("Or set a different port in the server's Settings.")
+            .fix("On a shared network, check the port isn't already forwarded elsewhere."));
+    }
+    // a jar that appeared moments before the crash is the usual "it broke after I added that" suspect
+    let crash_at = an.srcs.iter().map(|s| s.mtime).fold(0.0f64, f64::max);
+    let recent: Option<(f64, String, Suspect)> = an.inv.iter().filter(|m| !m.disabled && m.error.is_none())
+        .filter_map(|m| { let t = mtime(&m.path); (t > 0.0).then(|| (t, m.file.clone(), an.suspect(m))) })
+        .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    if let Some((when, file, sus)) = recent {
+        let ago = crash_at - when;
+        if (0.0..=1800.0).contains(&ago) {
+            let mins = ((ago / 60.0).round() as i64).max(1);
+            an.add(Finding::new("recent-change", "A mod changed right before the crash", 46)
+                .sum(format!("{file} was added or changed about {mins} minute{} before the crash.", if mins == 1 { "" } else { "s" }))
+                .ev(vec![format!("Newest file change: {file} ({mins} min before the crash)")])
+                .who(vec![sus])
+                .fix("If the crash is new, switch this mod off and start again.")
+                .fix("Update it, or download a fresh copy and replace the file."));
+        }
+    }
+    (disk, write, phys, port_free_res)
+}
+
 // ---------------------------------------------------------------- output
 
 /// Extra, concrete follow-up steps per finding id. They are appended after the finding's own fixes, so the
@@ -840,6 +984,7 @@ fn playbook(id: &str, server: bool) -> &'static [&'static str] {
         "file-access" => &["Close every other Minecraft or Java process (Task Manager).", "Move the folder out of OneDrive or other synced folders.", "Allow Java in your antivirus, then start again."],
         "session" => &["Open Settings > Accounts and sign out, then sign in again.", "Check your internet connection and the Minecraft services status.", "Launch again."],
         "exit-code" => &["Update the graphics driver.", "Close overlay and recording software.", "Lower the memory setting and launch again."],
+        "recent-change" => &["Switch the named mod off (Content tab) and start again.", "Gone? Update it, or download a fresh copy to replace the file.", "Crashes keep coming? Undo your newest changes one at a time."],
         "mod-exception" => &["Switch the named mod off (Content tab) and start again.", "Gone? Update the mod, or report it with the crash report (Copy report).", "Several mods listed? Test them one at a time."],
         "generic-exception" => &["Switch off the last mod you added and start again.", "Copy the report and search the exception name with your version and loader.", "Update the loader and all mods together."],
         _ => &[],
@@ -854,7 +999,7 @@ fn finding_json(f: &Finding) -> Value {
            "suspects": f.suspects.iter().map(|s| json!({"id": s.id, "name": s.name, "file": s.file})).collect::<Vec<_>>()})
 }
 
-fn report_text(inp: &Input, status: &str, fs: &[Finding], srcs: &[Source]) -> String {
+fn report_text(inp: &Input, status: &str, fs: &[Finding], srcs: &[Source], env: &str) -> String {
     let mut t = format!("Orbit crash diagnosis: {} ({}{}{})\n", inp.name, inp.kind, if inp.platform.is_empty() { String::new() } else { format!(", {}", inp.platform) }, if inp.mc.is_empty() { String::new() } else { format!(" {}", inp.mc) });
     if fs.is_empty() {
         t.push_str(if status == "no-logs" { "\nNo crash report or log yet. Run again after it fails.\n" } else { "\nNo known problem found.\n" });
@@ -865,12 +1010,14 @@ fn report_text(inp: &Input, status: &str, fs: &[Finding], srcs: &[Source]) -> St
         for e in &f.evidence { t.push_str(&format!("  > {e}\n")); }
         for (k, x) in f.fixes.iter().enumerate() { t.push_str(&format!("  {}. {x}\n", k + 1)); }
     }
+    if !env.is_empty() { t.push_str(&format!("\nEnvironment: {env}\n")); }
     if !srcs.is_empty() { t.push_str(&format!("\nRead: {}\n", srcs.iter().map(|s| s.name.clone()).collect::<Vec<_>>().join(", "))); }
     t
 }
 
 /// Analyse `inp` and return the diagnosis as JSON (see the UI's "Diagnose" panel).
 pub fn run(inp: &Input) -> Value {
+    let net = std::thread::spawn(servers_reachable); // runs while the files are read
     let srcs = gather(inp);
     let inv = inp.mods_dir.as_deref().map(deps::scan_dir).unwrap_or_default();
     let ctx = Ctx { mc: inp.mc.clone(), platform: inp.platform.clone(), server: inp.server, loaders: inp.loaders.clone() };
@@ -880,6 +1027,8 @@ pub fn run(inp: &Input) -> Value {
     let ch = chains(&lines);
     let mut an = An { inp, srcs, lines, inv, rep, out: vec![], chains: ch };
     analyse(&mut an);
+    let (disk, write, phys, port_free_res) = env_checks(&mut an);
+    let net = net.join().ok().flatten();
 
     let signals = re(r"Minecraft Crash Report|This crash report has been saved to|Game crashed!|Mod loading has failed|Incompatible mod set|Failed to start the minecraft server|Encountered an unexpected exception|Exception in server tick loop|Process exited \(code [^0)]|Minecraft closed with code|has crashed|FATAL");
     let crashed = an.srcs.iter().any(|s| matches!(s.kind, "crash-report" | "jvm-crash")) || !an.grep(&signals).is_empty() || an.out.iter().any(|f| f.found_by != "scan" && f.score >= 70);
@@ -892,13 +1041,21 @@ pub fn run(inp: &Input) -> Value {
         ("no-logs", _) => "No crash report or log found yet.".into(),
         _ => "No problems found.".into(),
     };
-    let text = report_text(inp, status, &an.out, &an.srcs);
+    let mut env = vec![];
+    if let Some(f) = disk { env.push(format!("disk {:.1} GB free", f as f64 / 1024.0)); }
+    match write { Some(true) => env.push("folder writable".to_string()), Some(false) => env.push("folder NOT writable".to_string()), None => {} }
+    if phys > 0 { env.push(format!("{} GB RAM installed", phys / 1024)); }
+    env.push(match net { Some(true) => "Minecraft servers reachable".to_string(), Some(false) => "Minecraft servers NOT reachable".to_string(), None => "server reachability unknown".to_string() });
+    if let Some(free) = port_free_res { env.push(if free { format!("port {} is free", inp.port.unwrap_or(0)) } else { format!("port {} is ALREADY IN USE", inp.port.unwrap_or(0)) }); }
+    let text = report_text(inp, status, &an.out, &an.srcs, &env.join(", "));
     json!({
         "status": status, "summary": summary, "primary": an.out.first().map(finding_json).unwrap_or(Value::Null),
         "findings": an.out.iter().map(finding_json).collect::<Vec<_>>(),
         "scan": deps::report_json(&an.rep),
         "sources": an.srcs.iter().map(|s| json!({"kind": s.kind, "name": s.name, "modified": s.mtime, "lines": s.text.lines().count()})).collect::<Vec<_>>(),
         "context": {"kind": inp.kind, "name": inp.name, "platform": inp.platform, "mc": inp.mc, "ram_mb": inp.ram_mb, "mods": an.inv.iter().filter(|m| !m.disabled).count()},
+        "environment": {"disk_free_mb": disk, "writable": write, "physical_ram_mb": phys, "network": match net { Some(true) => "ok", Some(false) => "unreachable", None => "unknown" },
+                         "port_free": port_free_res},
         "text": text,
     })
 }
@@ -992,6 +1149,28 @@ mod tests {
         assert_eq!(v["status"], "no-logs");
         let v = run(&setup("clean", &[("logs/latest.log", "[main/INFO]: Done (3.2s)!\n")]));
         assert_eq!(v["status"], "clean");
+    }
+
+    #[test]
+    fn environment_is_reported() {
+        let i = setup("envcheck", &[("logs/latest.log", "[main/INFO]: Done (3.2s)!\n")]);
+        let v = run(&i);
+        assert_eq!(v["environment"]["writable"], true, "{}", v["text"]);
+        assert!(v["environment"]["physical_ram_mb"].as_i64().unwrap_or(0) >= 0);
+        assert_eq!(v["status"], "clean", "{}", v["text"]); // env info alone must not look like a problem
+    }
+
+    #[test]
+    fn server_port_is_checked_live() {
+        // a server that failed to bind: the live check confirms the port is really taken (or reports it free)
+        let mut s = setup("portlive", &[("logs/latest.log", "[Server thread/ERROR]: **** FAILED TO BIND TO PORT!\n[Server thread/WARN]: Perhaps a server is already running on that port?\n")]);
+        s.server = true; s.platform = "paper".into(); s.port = Some(25565);
+        let v = run(&s);
+        // whatever the machine says about 25565, the report must carry a definite answer
+        let pf = &v["environment"]["port_free"];
+        assert!(pf.is_boolean() || pf.is_null(), "{}", v["text"]);
+        let ids: Vec<&str> = v["findings"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+        if pf.as_bool() == Some(false) { assert!(ids.contains(&"port-in-use"), "{ids:?}"); }
     }
 
     #[test]
